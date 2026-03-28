@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administration — Nairobi School</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Nunito', sans-serif; background: #f5f6fa; color: #111827; display: flex; min-height: 100vh; font-size: 14px; }
+
+  /* SIDEBAR */
+  .sidebar { width: 248px; background: #1a47b8; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .sidebar-brand { padding: 22px 20px 18px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-icon svg { width: 20px; height: 20px; }
+  .brand-name { font-size: 14px; font-weight: 800; color: #fff; }
+  .brand-dept { font-size: 11px; color: rgba(255,255,255,0.55); font-weight: 500; }
+  .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+  .nav-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.08em; padding: 10px 8px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,0.65); font-size: 13.5px; font-weight: 600; transition: background 0.15s, color 0.15s; margin-bottom: 2px; user-select: none; }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; }
+  .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .user-row { display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; font-weight: 700; color: #fff; }
+  .user-email { font-size: 11px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+  .logout-btn { margin-top: 10px; width: 100%; padding: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: rgba(255,255,255,0.7); font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s; }
+  .logout-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .logout-btn svg { width: 15px; height: 15px; }
+
+  /* MAIN */
+  .main { margin-left: 248px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 28px; height: 58px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; }
+  .breadcrumb svg { width: 14px; height: 14px; color: #d1d5db; }
+  .breadcrumb .current { color: #111827; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; border: none; transition: background 0.15s; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { background: #1a47b8; color: #fff; }
+  .btn-primary:hover { background: #1639a0; }
+  .btn-primary:disabled { background: #93a8e0; cursor: not-allowed; }
+  .btn-outline { background: #fff; color: #374151; border: 1.5px solid #e5e7eb; }
+  .btn-outline:hover { background: #f9fafb; }
+  .btn-danger-soft { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+  .btn-danger-soft:hover { background: #fee2e2; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* CONTENT */
+  .content { padding: 24px 28px; flex: 1; }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 20px; display: flex; align-items: center; gap: 14px; }
+  .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat-icon.blue { background: #eff6ff; color: #1a47b8; }
+  .stat-icon.green { background: #f0fdf4; color: #16a34a; }
+  .stat-icon.orange { background: #fff7ed; color: #ea580c; }
+  .stat-icon.purple { background: #faf5ff; color: #9333ea; }
+  .stat-icon.rose { background: #fff1f2; color: #e11d48; }
+  .stat-value { font-size: 24px; font-weight: 800; color: #111827; line-height: 1; }
+  .stat-label { font-size: 12px; color: #6b7280; margin-top: 3px; font-weight: 600; }
+
+  /* CARD */
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 800; color: #111827; }
+  .card-sub { font-size: 12px; color: #6b7280; margin-top: 2px; font-weight: 500; }
+
+  /* FILTER */
+  .filter-bar { padding: 14px 20px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .search-wrap { display: flex; align-items: center; gap: 8px; background: #f9fafb; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 7px 12px; flex: 1; max-width: 320px; }
+  .search-wrap svg { width: 16px; height: 16px; color: #9ca3af; flex-shrink: 0; }
+  .search-wrap input { border: none; background: transparent; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; width: 100%; }
+  .filter-select { padding: 8px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #374151; background: #fff; outline: none; font-weight: 600; cursor: pointer; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 11px 16px; text-align: left; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; background: #f9fafb; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+  tbody td { padding: 13px 16px; border-bottom: 1px solid #f3f4f6; font-size: 13.5px; color: #111827; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafbff; }
+  .student-name { font-weight: 700; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-blue { background: #eff6ff; color: #1a47b8; }
+  .badge-gray { background: #f3f4f6; color: #6b7280; }
+  .badge-form1 { background: #f0fdf4; color: #16a34a; }
+  .badge-form2 { background: #fff7ed; color: #ea580c; }
+  .badge-form3 { background: #faf5ff; color: #9333ea; }
+  .badge-form4 { background: #fff1f2; color: #e11d48; }
+  .action-btns { display: flex; align-items: center; gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #e5e7eb; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; color: #6b7280; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .icon-btn:hover { background: #f3f4f6; color: #111827; }
+  .icon-btn.red:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+
+  /* EMPTY */
+  .empty-state { padding: 56px 24px; text-align: center; }
+  .empty-state svg { width: 48px; height: 48px; color: #d1d5db; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 16px; font-weight: 700; color: #374151; margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; color: #9ca3af; margin-bottom: 20px; }
+
+  /* PAGINATION */
+  .pagination { padding: 14px 20px; border-top: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #6b7280; font-weight: 600; }
+  .page-btns { display: flex; gap: 4px; align-items: center; }
+  .page-btn { width: 32px; height: 32px; border-radius: 7px; border: 1.5px solid #e5e7eb; background: #fff; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151; transition: background 0.15s; }
+  .page-btn:hover { background: #f3f4f6; }
+  .page-btn.active { background: #1a47b8; color: #fff; border-color: #1a47b8; }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.45); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .modal-sm { max-width: 420px; }
+  .modal-header { padding: 22px 24px 18px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: flex-start; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 10; border-radius: 16px 16px 0 0; }
+  .modal-title { font-size: 16px; font-weight: 800; color: #111827; }
+  .modal-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .modal-close { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #e5e7eb; background: #f9fafb; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 16px; flex-shrink: 0; }
+  .modal-close:hover { background: #f3f4f6; color: #111827; }
+  .modal-body { padding: 22px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #f3f4f6; display: flex; gap: 10px; background: #f9fafb; border-radius: 0 0 16px 16px; }
+
+  /* FORM */
+  .section-divider { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; padding-bottom: 8px; border-bottom: 1px solid #f3f4f6; margin: 20px 0 14px; }
+  .section-divider:first-child { margin-top: 0; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .full-width { grid-column: 1 / -1; }
+  .form-label { font-size: 12px; font-weight: 700; color: #374151; }
+  .form-input { padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; transition: border-color 0.15s; background: #fff; width: 100%; }
+  .form-input:focus { border-color: #1a47b8; }
+  .form-select { padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; background: #fff; outline: none; cursor: pointer; width: 100%; transition: border-color 0.15s; }
+  .form-select:focus { border-color: #1a47b8; }
+
+  /* SPINNER */
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+  .spinner-dark { width: 18px; height: 18px; border: 2px solid #e5e7eb; border-top-color: #1a47b8; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; align-items: center; gap: 8px; z-index: 999; box-shadow: 0 4px 20px rgba(0,0,0,0.15); font-family: 'Nunito', sans-serif; }
+  .toast.show { display: flex; }
+  .toast.success { background: #16a34a; color: #fff; }
+  .toast.error { background: #dc2626; color: #fff; }
+  .toast svg { width: 16px; height: 16px; }
+
+  /* CONFIRM */
+  .confirm-box { padding: 28px 24px; text-align: center; }
+  .confirm-icon { width: 52px; height: 52px; background: #fef2f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: #dc2626; }
+  .confirm-icon svg { width: 26px; height: 26px; }
+  .confirm-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+  .confirm-msg { font-size: 13px; color: #6b7280; margin-bottom: 24px; line-height: 1.6; }
+  .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+
+  /* STREAMS */
+  .streams-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+  .stream-form-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; }
+  .stream-form-header { padding: 14px 16px; background: #1a47b8; display: flex; align-items: center; justify-content: space-between; }
+  .stream-form-title { font-size: 14px; font-weight: 800; color: #fff; }
+  .stream-form-body { padding: 12px; }
+  .stream-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 7px; margin-bottom: 6px; background: #f9fafb; border: 1px solid #f3f4f6; }
+  .stream-name { font-size: 13px; font-weight: 700; color: #111827; }
+  .stream-count { font-size: 11px; color: #6b7280; }
+  .stream-actions { display: flex; gap: 4px; }
+  .stream-empty { padding: 20px; text-align: center; font-size: 12px; color: #9ca3af; }
+  .add-stream-btn { width: 100%; padding: 8px; margin-top: 8px; background: #eff6ff; border: 1.5px dashed #bfdbfe; border-radius: 7px; font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700; color: #1a47b8; cursor: pointer; transition: background 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .add-stream-btn:hover { background: #dbeafe; }
+  .add-stream-btn svg { width: 14px; height: 14px; }
+  /* SMS CENTRE */
+  .sms-layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  .sms-recipients-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; }
+  .sms-recipients-list { max-height: 420px; overflow-y: auto; }
+  .sms-recipient-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #f3f4f6; cursor: pointer; transition: background 0.12s; }
+  .sms-recipient-row:last-child { border-bottom: none; }
+  .sms-recipient-row:hover { background: #f9fafb; }
+  .sms-recipient-row.selected { background: #eff6ff; }
+  .sms-checkbox { width: 16px; height: 16px; accent-color: #1a47b8; cursor: pointer; flex-shrink: 0; }
+  .sms-recip-name { font-size: 13px; font-weight: 700; color: #111827; }
+  .sms-recip-sub { font-size: 11px; color: #6b7280; }
+  .sms-compose-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; }
+  .sms-textarea { width: 100%; min-height: 140px; padding: 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; resize: vertical; transition: border-color 0.15s; }
+  .sms-textarea:focus { border-color: #1a47b8; }
+  .sms-char-count { font-size: 11px; color: #9ca3af; text-align: right; margin-top: 4px; }
+  .select-all-row { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; border-radius: 12px 12px 0 0; }
+  .select-all-row label { font-size: 12px; font-weight: 700; color: #374151; cursor: pointer; }
+
+  /* USER MANAGEMENT */
+  .user-badge-admin { background: #fef3c7; color: #d97706; }
+  .user-badge-finance { background: #d1fae5; color: #059669; }
+  .user-badge-clinic { background: #fce7f3; color: #db2777; }
+  .user-badge-academics { background: #ede9fe; color: #7c3aed; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Nairobi School</div>
+      <div class="brand-dept">Administration</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" id="nav-students" onclick="showSection('students','nav-students')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      All Students
+    </div>
+    <div class="nav-item" id="nav-register" onclick="showSection('register','nav-register')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      Register Student
+    </div>
+    <div class="nav-item" id="nav-streams" onclick="showSection('streams','nav-streams')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Manage Streams
+    </div>
+    <div class="nav-label">System</div>
+    <div class="nav-item" id="nav-users" onclick="showSection('users','nav-users')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Manage Users
+    </div>
+    <div class="nav-item" id="nav-sms" onclick="showSection('sms','nav-sms')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      SMS Centre
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-avatar" id="user-initials">AD</div>
+      <div style="overflow:hidden">
+        <div class="user-name">Administrator</div>
+        <div class="user-email" id="user-email-display">—</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="breadcrumb">
+      <span>Nairobi School</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="current" id="breadcrumb-current">All Students</span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Student
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ALL STUDENTS -->
+    <div id="students" class="page-section active">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Students</div></div></div>
+        <div class="stat-card"><div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div><div><div class="stat-value" id="stat-form1">0</div><div class="stat-label">Form 1</div></div></div>
+        <div class="stat-card"><div class="stat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div><div><div class="stat-value" id="stat-form2">0</div><div class="stat-label">Form 2</div></div></div>
+        <div class="stat-card"><div class="stat-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div><div><div class="stat-value" id="stat-form3">0</div><div class="stat-label">Form 3</div></div></div>
+        <div class="stat-card"><div class="stat-icon rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div><div><div class="stat-value" id="stat-form4">0</div><div class="stat-label">Form 4</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Students List</div><div class="card-sub">All registered students in the school</div></div>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-input" placeholder="Search by name or admission number..." oninput="handleSearch()">
+          </div>
+          <select class="filter-select" id="filter-form" onchange="onFormFilterChange()">
+            <option value="">All Forms</option>
+            <option value="1">Form 1</option><option value="2">Form 2</option><option value="3">Form 3</option><option value="4">Form 4</option>
+          </select>
+          <select class="filter-select" id="filter-stream" onchange="handleSearch()">
+            <option value="">All Streams</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student Name</th><th>Admission No.</th><th>Form</th><th>Stream</th><th>Dormitory</th><th>Primary Contact</th><th>Actions</th></tr></thead>
+            <tbody id="students-tbody"><tr><td colspan="7" style="text-align:center;padding:40px;color:#6b7280"><span class="spinner-dark"></span> Loading students...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination"><span id="pagination-info">—</span><div class="page-btns" id="page-btns"></div></div>
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register" class="page-section">
+      <div class="card" style="max-width:680px">
+        <div class="card-header"><div><div class="card-title">Register New Student</div><div class="card-sub">Fill in all required fields marked with *</div></div></div>
+        <div class="modal-body">
+          <div id="reg-form"></div>
+          <div style="display:flex;gap:10px;margin-top:24px">
+            <button class="btn btn-primary" id="reg-btn" onclick="submitRegister()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Register Student
+              <div class="spinner" id="reg-spinner"></div>
+            </button>
+            <button class="btn btn-outline" onclick="buildRegisterForm()">Clear Form</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STREAMS -->
+    <div id="streams" class="page-section">
+      <div style="margin-bottom:20px">
+        <div style="font-size:16px;font-weight:800">Manage Streams</div>
+        <div style="font-size:13px;color:#6b7280;margin-top:2px">Create and rename streams for each form. Streams appear in the student registration form.</div>
+      </div>
+      <div class="streams-grid" id="streams-grid">
+        <div style="grid-column:1/-1;text-align:center;padding:40px;color:#6b7280"><span class="spinner-dark"></span> Loading...</div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div id="users" class="page-section">
+      <div class="card" style="max-width:680px">
+        <div class="card-header">
+          <div><div class="card-title">Department Users</div><div class="card-sub">Manage login accounts for each department</div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('user-modal')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add User
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Department</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="4" style="text-align:center;padding:40px;color:#6b7280"><span class="spinner-dark"></span> Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SMS CENTRE -->
+    <div id="sms" class="page-section">
+      <div style="margin-bottom:20px">
+        <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">SMS Centre</div>
+        <div style="font-size:13px;color:#6b7280">Compose and send SMS messages to parents/guardians</div>
+      </div>
+      <div class="sms-layout">
+        <!-- Recipients Panel -->
+        <div class="sms-recipients-card">
+          <div class="card-header">
+            <div><div class="card-title">Select Recipients</div><div class="card-sub" id="sms-selected-count">0 selected</div></div>
+          </div>
+          <!-- Filters -->
+          <div class="filter-bar" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="search-wrap" style="max-width:100%">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="sms-search" placeholder="Search by name or admission no..." oninput="filterSmsRecipients()">
+            </div>
+            <div style="display:flex;gap:8px">
+              <select class="filter-select" id="sms-filter-form" style="flex:1" onchange="filterSmsRecipients()">
+                <option value="">All Forms</option>
+                <option value="1">Form 1</option>
+                <option value="2">Form 2</option>
+                <option value="3">Form 3</option>
+                <option value="4">Form 4</option>
+              </select>
+              <select class="filter-select" id="sms-filter-stream" style="flex:1" onchange="filterSmsRecipients()">
+                <option value="">All Streams</option>
+              </select>
+            </div>
+          </div>
+          <!-- Select All -->
+          <div class="select-all-row">
+            <input type="checkbox" class="sms-checkbox" id="sms-select-all" onchange="toggleSelectAll(this.checked)">
+            <label for="sms-select-all">Select all visible</label>
+            <span id="sms-visible-count" style="margin-left:auto;font-size:11px;color:#9ca3af"></span>
+          </div>
+          <div class="sms-recipients-list" id="sms-recipients-list">
+            <div style="padding:40px;text-align:center;color:#9ca3af;font-size:13px">Loading students...</div>
+          </div>
+        </div>
+
+        <!-- Compose Panel -->
+        <div class="sms-compose-card">
+          <div class="card-header">
+            <div><div class="card-title">Compose Message</div><div class="card-sub">Message will be sent to selected recipients' primary contact</div></div>
+          </div>
+          <div style="padding:20px">
+            <div class="form-group" style="margin-bottom:16px">
+              <label class="form-label">Message *</label>
+              <textarea class="sms-textarea" id="sms-message" placeholder="Type your message here..." oninput="updateCharCount()"></textarea>
+              <div class="sms-char-count"><span id="sms-char-count">0</span> characters · <span id="sms-sms-count">0</span> SMS</div>
+            </div>
+            <div style="background:#f9fafb;border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;color:#374151">
+              <div style="font-weight:700;margin-bottom:6px;color:#111827">Summary</div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div>Recipients selected: <strong id="sms-summary-count">0</strong></div>
+                <div>Phone numbers available: <strong id="sms-summary-phones">0</strong></div>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="sendSms()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span id="sms-btn-text">Send SMS</span>
+              <div class="spinner" id="sms-spinner"></div>
+            </button>
+            <p style="font-size:11px;color:#9ca3af;text-align:center;margin-top:10px">SMS will be sent via your configured SMS gateway. Logs are saved automatically.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- STUDENT MODAL -->
+<div class="modal-overlay" id="student-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="modal-title">Register Student</div><div class="modal-sub" id="modal-sub">Fill in the student's details</div></div>
+      <button class="modal-close" onclick="closeModal('student-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-form-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveStudent()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="modal-save-label">Register Student</span>
+        <div class="spinner" id="modal-spinner"></div>
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('student-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- STREAM MODAL -->
+<div class="modal-overlay" id="stream-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div><div class="modal-title" id="stream-modal-title">Add Stream</div><div class="modal-sub" id="stream-modal-sub">Enter a name for this stream</div></div>
+      <button class="modal-close" onclick="closeModal('stream-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Stream Name *</label>
+        <input type="text" class="form-input" id="stream-name-input" placeholder="e.g. Eagles, North Star, A, B...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveStream()">Save Stream</button>
+      <button class="btn btn-outline" onclick="closeModal('stream-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div><div class="modal-title">Add Department User</div><div class="modal-sub">Create a login for a staff member</div></div>
+      <button class="modal-close" onclick="closeModal('user-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px"><label class="form-label">Email Address</label><input type="email" class="form-input" id="new-user-email" placeholder="e.g. finance@nairobischool.co.ke"></div>
+      <div class="form-group" style="margin-bottom:14px"><label class="form-label">Password</label><input type="password" class="form-input" id="new-user-password" placeholder="Set a password"></div>
+      <div class="form-group"><label class="form-label">Department</label>
+        <select class="form-select" id="new-user-role">
+          <option value="admin">Administration</option><option value="finance">Finance</option><option value="clinic">Clinic</option><option value="academics">Academics</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="createUser()">Create User</button>
+      <button class="btn btn-outline" onclick="closeModal('user-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal modal-sm">
+    <div class="confirm-box">
+      <div class="confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div>
+      <div class="confirm-title">Are you sure?</div>
+      <div class="confirm-msg" id="confirm-msg">This action cannot be undone.</div>
+      <div class="confirm-btns">
+        <button class="btn btn-danger-soft" onclick="runConfirmedDelete()">Yes, Delete</button>
+        <button class="btn btn-outline" onclick="closeModal('confirm-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://tatsyyshaekfphlradlh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhdHN5eXNoYWVrZnBobHJhZGxoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMTg5NjEsImV4cCI6MjA4NzU5NDk2MX0.LPJUqSSGjV0vUjS3YFr7OnHq7AwyWOUd0zwNUGLSxNM';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allStudents = [], filteredStudents = [], allStreams = [];
+let currentPage = 1;
+const PAGE_SIZE = 10;
+let editStudentId = null;
+let deleteCallback = null;
+let streamEditId = null, streamEditForm = null;
+
+async function init() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { window.location.href = 'login.html'; return; }
+
+  // Verify this user actually has the admin role
+  const { data: profile } = await db.from('profiles').select('role').eq('id', session.user.id).single();
+  if (!profile || profile.role !== 'admin') {
+    await db.auth.signOut();
+    window.location.href = 'login.html';
+    return;
+  }
+
+  document.getElementById('user-email-display').textContent = session.user.email;
+  document.getElementById('user-initials').textContent = session.user.email.substring(0,2).toUpperCase();
+
+  // Listen for session changes — redirect to login if session expires
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || !session) {
+      window.location.href = 'login.html';
+    }
+  });
+
+  await loadStreams();
+  await loadStudents();
+  await loadUsers();
+  buildRegisterForm();
+}
+
+async function loadStudents() {
+  const { data, error } = await db.from('students').select('*').order('created_at', { ascending: false });
+  if (error) { showToast('Failed to load students: ' + error.message, 'error'); renderTableEmpty(); return; }
+  allStudents = data || [];
+  filteredStudents = [...allStudents];
+  renderStats();
+  renderTable();
+  populateStreamFilter();
+}
+
+function renderStats() {
+  document.getElementById('stat-total').textContent = allStudents.length;
+  [1,2,3,4].forEach(f => document.getElementById('stat-form'+f).textContent = allStudents.filter(s => s.form == f).length);
+}
+
+function renderTable() {
+  const tbody = document.getElementById('students-tbody');
+  const start = (currentPage-1)*PAGE_SIZE;
+  const slice = filteredStudents.slice(start, start+PAGE_SIZE);
+
+  if (filteredStudents.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <h3>${allStudents.length === 0 ? 'No students yet' : 'No results found'}</h3>
+      <p>${allStudents.length === 0 ? 'Register your first student to get started.' : 'Try adjusting your search or filters.'}</p>
+      ${allStudents.length === 0 ? `<button class="btn btn-primary" onclick="showSection('register','nav-register')">Register First Student</button>` : ''}
+    </div></td></tr>`;
+    document.getElementById('pagination-info').textContent = '0 students';
+    document.getElementById('page-btns').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = slice.map(s => `
+    <tr>
+      <td><div class="student-name">${esc(s.full_name)}</div></td>
+      <td style="font-size:12px;color:#6b7280;font-weight:600">${esc(s.admission_number)}</td>
+      <td><span class="badge badge-form${s.form}">Form ${s.form}</span></td>
+      <td><span class="badge badge-gray">${esc(s.stream)}</span></td>
+      <td>${esc(s.dormitory||'—')}</td>
+      <td>${esc(s.primary_contact_phone||'—')}</td>
+      <td><div class="action-btns">
+        <button class="icon-btn" title="Edit" onclick="openEditModal('${s.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="icon-btn red" title="Delete" onclick="confirmDelete('student','${s.id}','${esc(s.full_name)}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div></td>
+    </tr>`).join('');
+
+  const total = filteredStudents.length;
+  const totalPages = Math.ceil(total/PAGE_SIZE);
+  const end = Math.min(start+PAGE_SIZE, total);
+  document.getElementById('pagination-info').textContent = `Showing ${start+1}–${end} of ${total} students`;
+
+  let html = `<button class="page-btn" onclick="changePage(${currentPage-1})" ${currentPage===1?'disabled':''}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>`;
+  for (let i=1; i<=totalPages; i++) html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="changePage(${i})">${i}</button>`;
+  html += `<button class="page-btn" onclick="changePage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>`;
+  document.getElementById('page-btns').innerHTML = html;
+}
+
+function renderTableEmpty() {
+  document.getElementById('students-tbody').innerHTML = `<tr><td colspan="7"><div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    <h3>No students yet</h3><p>Register your first student to get started.</p>
+  </div></td></tr>`;
+}
+
+function changePage(p) {
+  const max = Math.ceil(filteredStudents.length/PAGE_SIZE);
+  if (p<1||p>max) return;
+  currentPage=p; renderTable();
+}
+
+function handleSearch() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const form = document.getElementById('filter-form').value;
+  const stream = document.getElementById('filter-stream').value;
+  filteredStudents = allStudents.filter(s => {
+    return (!q || s.full_name.toLowerCase().includes(q) || s.admission_number.toLowerCase().includes(q))
+      && (!form || String(s.form)===form)
+      && (!stream || s.stream===stream);
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function onFormFilterChange() {
+  const form = document.getElementById('filter-form').value;
+  populateStreamFilter(form);
+  // Reset stream selection when form changes
+  document.getElementById('filter-stream').value = '';
+  currentPage = 1;
+  handleSearch();
+}
+
+function populateStreamFilter(selectedForm) {
+  let streams;
+  if (selectedForm) {
+    streams = [...new Set(allStudents.filter(s => String(s.form) === selectedForm).map(s => s.stream))].filter(Boolean).sort();
+  } else {
+    streams = [...new Set(allStudents.map(s => s.stream))].filter(Boolean).sort();
+  }
+  document.getElementById('filter-stream').innerHTML = '<option value="">All Streams</option>' + streams.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+}
+
+function studentFormHTML(student={}) {
+  const formVal = student.form || '';
+  const streamOpts = formVal
+    ? allStreams.filter(s=>s.form==formVal).map(s=>`<option value="${esc(s.name)}" ${student.stream===s.name?'selected':''}>${esc(s.name)}</option>`).join('')
+    : '';
+
+  return `
+    <div class="section-divider">Student Information</div>
+    <div class="form-grid">
+      <div class="form-group full-width"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="f-name" placeholder="e.g. John Kamau Njoroge" value="${esc(student.full_name||'')}"></div>
+      <div class="form-group"><label class="form-label">Admission Number *</label><input type="text" class="form-input" id="f-adm" placeholder="e.g. NS/2025/0001" value="${esc(student.admission_number||'')}"></div>
+      <div class="form-group"><label class="form-label">Dormitory</label><input type="text" class="form-input" id="f-dorm" placeholder="e.g. Taifa" value="${esc(student.dormitory||'')}"></div>
+      <div class="form-group"><label class="form-label">Form *</label>
+        <select class="form-select" id="f-form" onchange="updateStreamOpts(this.value)">
+          <option value="">Select form...</option>
+          ${[1,2,3,4].map(n=>`<option value="${n}" ${student.form==n?'selected':''}>${n}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Stream *</label>
+        <select class="form-select" id="f-stream">
+          ${streamOpts ? '<option value="">Select stream...</option>'+streamOpts : '<option value="">Select form first...</option>'}
+        </select>
+      </div>
+    </div>
+    <div class="section-divider">Primary Emergency Contact</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Contact Name *</label><input type="text" class="form-input" id="f-p1name" placeholder="e.g. Mary Kamau" value="${esc(student.primary_contact_name||'')}"></div>
+      <div class="form-group"><label class="form-label">Phone Number *</label><input type="tel" class="form-input" id="f-p1phone" placeholder="e.g. +254 712 345 678" value="${esc(student.primary_contact_phone||'')}"></div>
+    </div>
+    <div class="section-divider">Secondary Emergency Contact</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Contact Name</label><input type="text" class="form-input" id="f-p2name" placeholder="e.g. Peter Kamau" value="${esc(student.secondary_contact_name||'')}"></div>
+      <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" class="form-input" id="f-p2phone" placeholder="e.g. +254 722 876 543" value="${esc(student.secondary_contact_phone||'')}"></div>
+    </div>`;
+}
+
+function updateStreamOpts(formVal) {
+  const sel = document.getElementById('f-stream');
+  if (!formVal) { sel.innerHTML = '<option value="">Select form first...</option>'; return; }
+  const streams = allStreams.filter(s=>s.form==formVal);
+  sel.innerHTML = streams.length===0
+    ? '<option value="">No streams for this form — add in Manage Streams</option>'
+    : '<option value="">Select stream...</option>' + streams.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+}
+
+function openAddModal() {
+  editStudentId = null;
+  document.getElementById('modal-title').textContent = 'Register New Student';
+  document.getElementById('modal-sub').textContent = "Fill in the student's information below";
+  document.getElementById('modal-save-label').textContent = 'Register Student';
+  document.getElementById('modal-form-body').innerHTML = studentFormHTML();
+  openModal('student-modal');
+}
+
+function openEditModal(id) {
+  const s = allStudents.find(x=>x.id===id);
+  if (!s) return;
+  editStudentId = id;
+  document.getElementById('modal-title').textContent = 'Edit Student';
+  document.getElementById('modal-sub').textContent = 'Editing: '+s.full_name;
+  document.getElementById('modal-save-label').textContent = 'Save Changes';
+  document.getElementById('modal-form-body').innerHTML = studentFormHTML(s);
+  openModal('student-modal');
+}
+
+async function saveStudent() {
+  const vals = getFormVals();
+  if (!vals) return;
+  const btn = document.getElementById('modal-save-btn');
+  const sp = document.getElementById('modal-spinner');
+  btn.disabled=true; sp.style.display='block';
+  let error;
+  if (editStudentId) ({ error } = await db.from('students').update(vals).eq('id', editStudentId));
+  else ({ error } = await db.from('students').insert([vals]));
+  btn.disabled=false; sp.style.display='none';
+  if (error) { showToast(error.code==='23505'?'Admission number already exists':error.message,'error'); return; }
+  showToast(editStudentId?'Student updated!':'Student registered!','success');
+  closeModal('student-modal');
+  await loadStudents();
+}
+
+function buildRegisterForm() {
+  document.getElementById('reg-form').innerHTML = studentFormHTML();
+}
+
+async function submitRegister() {
+  const vals = getFormVals();
+  if (!vals) return;
+  const btn = document.getElementById('reg-btn');
+  const sp = document.getElementById('reg-spinner');
+  btn.disabled=true; sp.style.display='block';
+  const { error } = await db.from('students').insert([vals]);
+  btn.disabled=false; sp.style.display='none';
+  if (error) { showToast(error.code==='23505'?'Admission number already exists':error.message,'error'); return; }
+  showToast('Student registered!','success');
+  buildRegisterForm();
+  await loadStudents();
+}
+
+function getFormVals() {
+  const name = document.getElementById('f-name')?.value.trim();
+  const adm = document.getElementById('f-adm')?.value.trim();
+  const form = document.getElementById('f-form')?.value;
+  const stream = document.getElementById('f-stream')?.value;
+  const dorm = document.getElementById('f-dorm')?.value.trim();
+  const p1name = document.getElementById('f-p1name')?.value.trim();
+  const p1phone = document.getElementById('f-p1phone')?.value.trim();
+  const p2name = document.getElementById('f-p2name')?.value.trim();
+  const p2phone = document.getElementById('f-p2phone')?.value.trim();
+  if (!name||!adm||!form||!stream||!p1name||!p1phone) { showToast('Please fill in all required fields (*)','error'); return null; }
+  return { full_name:name, admission_number:adm, form:parseInt(form), stream, dormitory:dorm||null, primary_contact_name:p1name, primary_contact_phone:p1phone, secondary_contact_name:p2name||null, secondary_contact_phone:p2phone||null };
+}
+
+async function loadStreams() {
+  const { data, error } = await db.from('streams').select('*').order('form').order('name');
+  if (error) { showToast('Failed to load streams','error'); return; }
+  allStreams = data||[];
+  renderStreamsGrid();
+}
+
+function renderStreamsGrid() {
+  document.getElementById('streams-grid').innerHTML = [1,2,3,4].map(form => {
+    const fs = allStreams.filter(s=>s.form===form);
+    return `<div class="stream-form-card">
+      <div class="stream-form-header">
+        <div class="stream-form-title">Form ${form}</div>
+        <span style="font-size:11px;color:rgba(255,255,255,0.6)">${fs.length} stream${fs.length!==1?'s':''}</span>
+      </div>
+      <div class="stream-form-body">
+        ${fs.length===0 ? '<div class="stream-empty">No streams yet</div>' : fs.map(s=>`
+          <div class="stream-item">
+            <div><div class="stream-name">${esc(s.name)}</div><div class="stream-count">${allStudents.filter(st=>st.form==form&&st.stream===s.name).length} students</div></div>
+            <div class="stream-actions">
+              <button class="icon-btn" title="Rename" onclick="openRenameStream('${s.id}',${form},'${esc(s.name)}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="icon-btn red" title="Delete" onclick="confirmDelete('stream','${s.id}','${esc(s.name)}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+              </button>
+            </div>
+          </div>`).join('')}
+        <button class="add-stream-btn" onclick="openAddStream(${form})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Stream
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddStream(form) {
+  streamEditId=null; streamEditForm=form;
+  document.getElementById('stream-modal-title').textContent = `Add Stream — Form ${form}`;
+  document.getElementById('stream-modal-sub').textContent = 'Give this stream a name';
+  document.getElementById('stream-name-input').value = '';
+  openModal('stream-modal');
+}
+
+function openRenameStream(id, form, name) {
+  streamEditId=id; streamEditForm=form;
+  document.getElementById('stream-modal-title').textContent = `Rename Stream — Form ${form}`;
+  document.getElementById('stream-modal-sub').textContent = `Currently: ${name}`;
+  document.getElementById('stream-name-input').value = name;
+  openModal('stream-modal');
+}
+
+async function saveStream() {
+  const name = document.getElementById('stream-name-input').value.trim();
+  if (!name) { showToast('Enter a stream name','error'); return; }
+  let error;
+  if (streamEditId) ({ error } = await db.from('streams').update({name}).eq('id',streamEditId));
+  else ({ error } = await db.from('streams').insert([{form:streamEditForm, name}]));
+  if (error) { showToast('Failed: '+error.message,'error'); return; }
+  showToast(streamEditId?'Stream renamed!':'Stream added!','success');
+  closeModal('stream-modal');
+  await loadStreams();
+}
+
+function confirmDelete(type, id, name) {
+  const msgs = { student: `Delete "${name}"? All their records will be permanently removed.`, stream: `Delete stream "${name}"? This cannot be undone.` };
+  document.getElementById('confirm-msg').textContent = msgs[type] || 'This cannot be undone.';
+  deleteCallback = async () => {
+    const tbl = type==='student'?'students':type==='stream'?'streams':'profiles';
+    const { error } = await db.from(tbl).delete().eq('id',id);
+    if (error) { showToast('Delete failed: '+error.message,'error'); return; }
+    showToast('Deleted successfully','success');
+    closeModal('confirm-modal');
+    if (type==='student') await loadStudents();
+    else if (type==='stream') await loadStreams();
+    else await loadUsers();
+  };
+  openModal('confirm-modal');
+}
+
+async function runConfirmedDelete() { if (deleteCallback) await deleteCallback(); }
+
+async function loadUsers() {
+  const { data, error } = await db.from('profiles').select('*').order('created_at',{ascending:false});
+  const tbody = document.getElementById('users-tbody');
+  if (error||!data||data.length===0) { tbody.innerHTML=`<tr><td colspan="4"><div class="empty-state"><p>No users yet. Click "Add User" to create one.</p></div></td></tr>`; return; }
+  const roleBadge = { admin:'user-badge-admin', finance:'user-badge-finance', clinic:'user-badge-clinic', academics:'user-badge-academics' };
+  tbody.innerHTML = data.map(u=>`<tr>
+    <td>${esc(u.email||'—')}</td>
+    <td><span class="badge ${roleBadge[u.role]||'badge-blue'}">${cap(u.role||'—')}</span></td>
+    <td style="font-size:12px;color:#6b7280">${u.created_at?new Date(u.created_at).toLocaleDateString('en-GB'):'—'}</td>
+    <td><button class="icon-btn red" title="Delete user" onclick="confirmDelete('user','${u.id}','${esc(u.email||'')}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    </button></td>
+  </tr>`).join('');
+}
+
+async function createUser() {
+  const email = document.getElementById('new-user-email').value.trim();
+  const password = document.getElementById('new-user-password').value;
+  const role = document.getElementById('new-user-role').value;
+  if (!email || !password) { showToast('Please fill in all fields','error'); return; }
+  if (password.length < 6) { showToast('Password must be at least 6 characters','error'); return; }
+
+  const btn = document.querySelector('#user-modal .btn-primary');
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+
+  try {
+    // Sign up the new user — Supabase will create the auth record
+    const { data, error } = await db.auth.signUp({ email, password });
+
+    if (error) {
+      showToast('Failed: ' + error.message, 'error');
+      return;
+    }
+
+    if (!data.user) {
+      showToast('User created but confirmation email may be required. Assign role manually if needed.', 'error');
+      return;
+    }
+
+    // Upsert the profile with the assigned role
+    const { error: profileError } = await db.from('profiles').upsert([{ id: data.user.id, email, role }], { onConflict: 'id' });
+    if (profileError) {
+      showToast('User created but role assignment failed: ' + profileError.message, 'error');
+      return;
+    }
+
+    showToast(`${cap(role)} user created successfully!`, 'success');
+    closeModal('user-modal');
+    document.getElementById('new-user-email').value = '';
+    document.getElementById('new-user-password').value = '';
+    await loadUsers();
+  } catch(err) {
+    showToast('Something went wrong: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create User';
+  }
+}
+
+function showSection(id, navId) {
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(navId).classList.add('active');
+  const labels = {students:'All Students',register:'Register Student',streams:'Manage Streams',users:'Manage Users',sms:'SMS Centre'};
+  document.getElementById('breadcrumb-current').textContent = labels[id]||id;
+  if (id==='register') buildRegisterForm();
+  if (id==='streams') renderStreamsGrid();
+  if (id==='sms') initSmsCentre();
+}
+
+// ── SMS CENTRE ────────────────────────────────────────────────
+let smsSelectedIds = new Set();
+let smsFilteredStudents = [];
+
+function initSmsCentre() {
+  smsSelectedIds = new Set();
+  smsFilteredStudents = [...allStudents];
+  populateSmsStreamFilter('');
+  renderSmsRecipients();
+  updateSmsSummary();
+}
+
+function populateSmsStreamFilter(selectedForm) {
+  let streams;
+  if (selectedForm) {
+    streams = [...new Set(allStudents.filter(s => String(s.form) === selectedForm).map(s => s.stream))].filter(Boolean).sort();
+  } else {
+    streams = [...new Set(allStudents.map(s => s.stream))].filter(Boolean).sort();
+  }
+  const sel = document.getElementById('sms-filter-stream');
+  sel.innerHTML = '<option value="">All Streams</option>' + streams.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+}
+
+function filterSmsRecipients() {
+  const q = document.getElementById('sms-search').value.toLowerCase();
+  const form = document.getElementById('sms-filter-form').value;
+  const stream = document.getElementById('sms-filter-stream').value;
+
+  // When form changes, update stream dropdown
+  const prevForm = filterSmsRecipients._lastForm;
+  if (form !== prevForm) {
+    filterSmsRecipients._lastForm = form;
+    populateSmsStreamFilter(form);
+    document.getElementById('sms-filter-stream').value = '';
+  }
+
+  smsFilteredStudents = allStudents.filter(s => {
+    return (!q || s.full_name.toLowerCase().includes(q) || s.admission_number.toLowerCase().includes(q))
+      && (!form || String(s.form) === form)
+      && (!stream || s.stream === stream);
+  });
+  renderSmsRecipients();
+  updateSmsSummary();
+}
+
+function renderSmsRecipients() {
+  const list = document.getElementById('sms-recipients-list');
+  const countEl = document.getElementById('sms-visible-count');
+
+  if (smsFilteredStudents.length === 0) {
+    list.innerHTML = `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">No students match your filters</div>`;
+    countEl.textContent = '0 students';
+    document.getElementById('sms-select-all').checked = false;
+    return;
+  }
+
+  countEl.textContent = `${smsFilteredStudents.length} student${smsFilteredStudents.length!==1?'s':''}`;
+
+  list.innerHTML = smsFilteredStudents.map(s => {
+    const checked = smsSelectedIds.has(s.id);
+    return `<div class="sms-recipient-row${checked?' selected':''}" onclick="toggleSmsRecipient('${s.id}',this)">
+      <input type="checkbox" class="sms-checkbox" ${checked?'checked':''} onclick="event.stopPropagation();toggleSmsRecipient('${s.id}',this.closest('.sms-recipient-row'))">
+      <div style="flex:1;min-width:0">
+        <div class="sms-recip-name">${esc(s.full_name)}</div>
+        <div class="sms-recip-sub">${esc(s.admission_number)} · Form ${s.form} ${esc(s.stream)} · ${esc(s.primary_contact_phone||'No phone')}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Update select-all checkbox state
+  const allVisible = smsFilteredStudents.every(s => smsSelectedIds.has(s.id));
+  const someVisible = smsFilteredStudents.some(s => smsSelectedIds.has(s.id));
+  const cb = document.getElementById('sms-select-all');
+  cb.checked = allVisible && smsFilteredStudents.length > 0;
+  cb.indeterminate = someVisible && !allVisible;
+}
+
+function toggleSmsRecipient(id, row) {
+  if (smsSelectedIds.has(id)) {
+    smsSelectedIds.delete(id);
+    row.classList.remove('selected');
+    row.querySelector('input[type=checkbox]').checked = false;
+  } else {
+    smsSelectedIds.add(id);
+    row.classList.add('selected');
+    row.querySelector('input[type=checkbox]').checked = true;
+  }
+  // Update select-all state
+  const allVisible = smsFilteredStudents.every(s => smsSelectedIds.has(s.id));
+  const someVisible = smsFilteredStudents.some(s => smsSelectedIds.has(s.id));
+  const cb = document.getElementById('sms-select-all');
+  cb.checked = allVisible && smsFilteredStudents.length > 0;
+  cb.indeterminate = someVisible && !allVisible;
+  updateSmsSummary();
+}
+
+function toggleSelectAll(checked) {
+  smsFilteredStudents.forEach(s => {
+    if (checked) smsSelectedIds.add(s.id);
+    else smsSelectedIds.delete(s.id);
+  });
+  renderSmsRecipients();
+  updateSmsSummary();
+}
+
+function updateSmsSummary() {
+  const count = smsSelectedIds.size;
+  document.getElementById('sms-selected-count').textContent = `${count} selected`;
+  document.getElementById('sms-summary-count').textContent = count;
+  const withPhone = allStudents.filter(s => smsSelectedIds.has(s.id) && s.primary_contact_phone).length;
+  document.getElementById('sms-summary-phones').textContent = withPhone;
+}
+
+function updateCharCount() {
+  const msg = document.getElementById('sms-message').value;
+  const chars = msg.length;
+  const smsParts = chars === 0 ? 0 : Math.ceil(chars / 160);
+  document.getElementById('sms-char-count').textContent = chars;
+  document.getElementById('sms-sms-count').textContent = smsParts;
+}
+
+async function sendSms() {
+  const message = document.getElementById('sms-message').value.trim();
+  if (!message) { showToast('Please type a message first','error'); return; }
+  if (smsSelectedIds.size === 0) { showToast('Please select at least one recipient','error'); return; }
+
+  const recipients = allStudents.filter(s => smsSelectedIds.has(s.id) && s.primary_contact_phone);
+  if (recipients.length === 0) { showToast('None of the selected students have a phone number on record','error'); return; }
+
+  const btn = document.querySelector('#sms .btn-primary');
+  const spinner = document.getElementById('sms-spinner');
+  const btnText = document.getElementById('sms-btn-text');
+  btn.disabled = true; spinner.style.display = 'block'; btnText.textContent = 'Sending...';
+
+  try {
+    // Log the SMS send in sms_logs table
+    const { data: { session } } = await db.auth.getSession();
+    const { error } = await db.from('sms_logs').insert([{
+      recipient_count: recipients.length,
+      message,
+      sent_by: session?.user?.email || 'admin'
+    }]);
+
+    if (error) { showToast('Failed to log SMS: ' + error.message,'error'); return; }
+
+    // NOTE: Actual SMS sending requires an SMS gateway integration (e.g. AfricasTalking, Twilio).
+    // The send has been logged. Wire up your gateway API here.
+    showToast(`SMS logged for ${recipients.length} recipient${recipients.length!==1?'s':''}. Connect an SMS gateway to send.`, 'success');
+    document.getElementById('sms-message').value = '';
+    updateCharCount();
+  } catch(err) {
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = 'Send SMS';
+  }
+}
+// ── END SMS CENTRE ────────────────────────────────────────────
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('open'); }));
+
+async function logout() {
+  if (!confirm('Are you sure you want to sign out?')) return;
+  await db.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+function showToast(msg, type='success') {
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.className='toast show '+type;
+  setTimeout(()=>t.className='toast',3500);
+}
+
+function esc(str) { if(!str&&str!==0) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function cap(str) { return str?str.charAt(0).toUpperCase()+str.slice(1):''; }
+
+init();
+</script>
+</body>
+</html>

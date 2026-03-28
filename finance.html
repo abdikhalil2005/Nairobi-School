@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance — Nairobi School</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:#f5f6fa;color:#111827;display:flex;min-height:100vh;font-size:14px;}
+
+/* SIDEBAR */
+.sidebar{width:252px;background:#1a47b8;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;}
+.brand-icon{width:36px;height:36px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-icon svg{width:20px;height:20px;}
+.brand-name{font-size:14px;font-weight:800;color:#fff;}
+.brand-dept{font-size:11px;color:rgba(255,255,255,0.5);font-weight:500;}
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-label{font-size:10px;font-weight:700;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.08em;padding:10px 8px 5px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,0.6);font-size:13px;font-weight:600;transition:background 0.15s,color 0.15s;margin-bottom:1px;user-select:none;}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:#fff;}
+.nav-item.active{background:rgba(255,255,255,0.16);color:#fff;}
+.sidebar-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,0.1);}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.user-name{font-size:13px;font-weight:700;color:#fff;}
+.user-email{font-size:11px;color:rgba(255,255,255,0.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px;}
+.logout-btn{margin-top:8px;width:100%;padding:7px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:rgba(255,255,255,0.65);font-family:'Nunito',sans-serif;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.15s;}
+.logout-btn:hover{background:rgba(255,255,255,0.13);color:#fff;}
+.logout-btn svg{width:14px;height:14px;}
+
+/* TERM PILL IN TOPBAR */
+.term-pill{display:flex;align-items:center;gap:6px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;color:#1a47b8;}
+.term-pill svg{width:13px;height:13px;}
+.term-pill.no-term{background:#fef3c7;border-color:#fde68a;color:#92400e;}
+
+/* MAIN */
+.main{margin-left:252px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:13px;color:#6b7280;}
+.breadcrumb svg{width:13px;height:13px;color:#d1d5db;}
+.breadcrumb .current{color:#111827;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;border:none;transition:background 0.15s;}
+.btn svg{width:15px;height:15px;}
+.btn-primary{background:#1a47b8;color:#fff;}
+.btn-primary:hover{background:#1639a0;}
+.btn-primary:disabled{background:#93a8e0;cursor:not-allowed;}
+.btn-outline{background:#fff;color:#374151;border:1.5px solid #e5e7eb;}
+.btn-outline:hover{background:#f9fafb;}
+.btn-danger-soft{background:#fef2f2;color:#dc2626;border:1.5px solid #fecaca;}
+.btn-danger-soft:hover{background:#fee2e2;}
+.btn-green{background:#16a34a;color:#fff;}
+.btn-green:hover{background:#15803d;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+
+/* CONTENT */
+.content{padding:22px 24px;flex:1;}
+.page-section{display:none;}
+.page-section.active{display:block;}
+
+/* NO TERM WARNING */
+.no-term-warn{background:#fef3c7;border:1.5px solid #fde68a;border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.no-term-warn svg{width:18px;height:18px;color:#d97706;flex-shrink:0;}
+.no-term-warn p{font-size:13px;color:#78350f;font-weight:600;}
+.no-term-warn a{color:#92400e;text-decoration:underline;cursor:pointer;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:18px;display:flex;align-items:center;gap:12px;}
+.stat-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stat-icon svg{width:20px;height:20px;}
+.si-blue{background:#eff6ff;color:#1a47b8;}
+.si-green{background:#f0fdf4;color:#16a34a;}
+.si-orange{background:#fff7ed;color:#ea580c;}
+.si-red{background:#fef2f2;color:#dc2626;}
+.si-purple{background:#faf5ff;color:#9333ea;}
+.stat-value{font-size:20px;font-weight:800;color:#111827;line-height:1;}
+.stat-label{font-size:11px;color:#6b7280;margin-top:3px;font-weight:600;}
+.stat-sub{font-size:11px;color:#9ca3af;margin-top:1px;}
+
+/* CARD */
+.card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;}
+.card-header{padding:14px 18px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:14px;font-weight:800;color:#111827;}
+.card-sub{font-size:12px;color:#6b7280;margin-top:2px;font-weight:500;}
+
+/* FILTER */
+.filter-bar{padding:12px 18px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.search-wrap{display:flex;align-items:center;gap:7px;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:8px;padding:7px 11px;flex:1;max-width:280px;}
+.search-wrap svg{width:14px;height:14px;color:#9ca3af;flex-shrink:0;}
+.search-wrap input{border:none;background:transparent;font-family:'Nunito',sans-serif;font-size:13px;color:#111827;outline:none;width:100%;}
+.fsel{padding:7px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-family:'Nunito',sans-serif;font-size:13px;color:#374151;background:#fff;outline:none;font-weight:600;cursor:pointer;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;background:#f9fafb;border-bottom:1px solid #e5e7eb;white-space:nowrap;}
+tbody td{padding:12px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;color:#111827;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#fafbff;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+.b-blue{background:#eff6ff;color:#1a47b8;}
+.b-green{background:#f0fdf4;color:#16a34a;}
+.b-orange{background:#fff7ed;color:#ea580c;}
+.b-red{background:#fef2f2;color:#dc2626;}
+.b-gray{background:#f3f4f6;color:#6b7280;}
+.b-purple{background:#faf5ff;color:#9333ea;}
+
+/* ICON BTNS */
+.action-btns{display:flex;align-items:center;gap:5px;}
+.icon-btn{width:28px;height:28px;border-radius:6px;border:1.5px solid #e5e7eb;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;color:#6b7280;}
+.icon-btn svg{width:13px;height:13px;}
+.icon-btn:hover{background:#f3f4f6;color:#111827;}
+.icon-btn.del:hover{background:#fef2f2;border-color:#fecaca;color:#dc2626;}
+.icon-btn.pay:hover{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;}
+
+/* PROGRESS */
+.prog-bar{height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-top:5px;}
+.prog-fill{height:100%;border-radius:3px;}
+
+/* EMPTY */
+.empty-state{padding:48px 24px;text-align:center;}
+.empty-state svg{width:40px;height:40px;color:#d1d5db;margin-bottom:12px;}
+.empty-state h3{font-size:15px;font-weight:700;color:#374151;margin-bottom:5px;}
+.empty-state p{font-size:13px;color:#9ca3af;margin-bottom:16px;}
+
+/* PAGINATION */
+.pagination{padding:12px 18px;border-top:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#6b7280;font-weight:600;}
+.page-btns{display:flex;gap:3px;}
+.page-btn{width:30px;height:30px;border-radius:6px;border:1.5px solid #e5e7eb;background:#fff;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151;transition:background 0.15s;}
+.page-btn:hover{background:#f3f4f6;}
+.page-btn.active{background:#1a47b8;color:#fff;border-color:#1a47b8;}
+.page-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(17,24,39,0.45);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.15);}
+.modal-sm{max-width:420px;}
+.modal-lg{max-width:660px;}
+.modal-header{padding:20px 22px 16px;border-bottom:1px solid #f3f4f6;display:flex;align-items:flex-start;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:10;border-radius:16px 16px 0 0;}
+.modal-title{font-size:15px;font-weight:800;color:#111827;}
+.modal-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+.modal-close{width:28px;height:28px;border-radius:7px;border:1.5px solid #e5e7eb;background:#f9fafb;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:15px;flex-shrink:0;}
+.modal-close:hover{background:#f3f4f6;color:#111827;}
+.modal-body{padding:20px 22px;}
+.modal-footer{padding:14px 22px;border-top:1px solid #f3f4f6;display:flex;gap:8px;background:#f9fafb;border-radius:0 0 16px 16px;}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;}
+.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.fg:last-child{margin-bottom:0;}
+.flabel{font-size:12px;font-weight:700;color:#374151;}
+.finput{padding:8px 11px;border:1.5px solid #e5e7eb;border-radius:8px;font-family:'Nunito',sans-serif;font-size:13px;color:#111827;outline:none;transition:border-color 0.15s;background:#fff;width:100%;}
+.finput:focus{border-color:#1a47b8;}
+.fsel2{padding:8px 11px;border:1.5px solid #e5e7eb;border-radius:8px;font-family:'Nunito',sans-serif;font-size:13px;color:#111827;background:#fff;outline:none;cursor:pointer;width:100%;transition:border-color 0.15s;}
+.fsel2:focus{border-color:#1a47b8;}
+.sec-div{font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.08em;padding-bottom:7px;border-bottom:1px solid #f3f4f6;margin:18px 0 12px;}
+
+/* SPINNER */
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;display:none;}
+.spinner-dark{width:16px;height:16px;border:2px solid #e5e7eb;border-top-color:#1a47b8;border-radius:50%;animation:spin 0.6s linear infinite;display:inline-block;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;display:none;align-items:center;gap:7px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,0.15);font-family:'Nunito',sans-serif;}
+.toast.show{display:flex;}
+.toast.success{background:#16a34a;color:#fff;}
+.toast.error{background:#dc2626;color:#fff;}
+.toast svg{width:15px;height:15px;}
+
+/* CONFIRM */
+.confirm-box{padding:28px 22px;text-align:center;}
+.confirm-icon{width:50px;height:50px;background:#fef2f2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:#dc2626;}
+.confirm-icon svg{width:24px;height:24px;}
+.confirm-title{font-size:16px;font-weight:800;margin-bottom:7px;}
+.confirm-msg{font-size:13px;color:#6b7280;margin-bottom:22px;line-height:1.6;}
+.confirm-btns{display:flex;gap:8px;justify-content:center;}
+
+/* STUDENT SEARCH DROPDOWN */
+.ss-wrap{position:relative;}
+.ss-results{position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid #e5e7eb;border-radius:8px;max-height:200px;overflow-y:auto;z-index:50;margin-top:2px;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.08);}
+.ss-item{padding:9px 12px;cursor:pointer;border-bottom:1px solid #f3f4f6;font-size:13px;}
+.ss-item:hover{background:#f0f4ff;}
+.ss-item:last-child{border-bottom:none;}
+.ss-item .sn{font-weight:700;}
+.ss-item .sa{font-size:11px;color:#6b7280;}
+
+/* STUDENT INFO BOX */
+.s-info{background:#f0f4ff;border:1.5px solid #bfdbfe;border-radius:8px;padding:11px 13px;margin-bottom:14px;}
+.s-info .sn{font-weight:800;font-size:14px;color:#1a47b8;}
+.s-info .sm{font-size:12px;color:#6b7280;margin-top:2px;}
+.s-info .sf{display:flex;gap:18px;margin-top:7px;font-size:12px;}
+.s-info .sf span{font-weight:700;}
+.s-info .sf .paid{color:#16a34a;}
+.s-info .sf .bal{color:#dc2626;}
+
+/* RECEIPT */
+.receipt-area{background:#fff;padding:28px;border-radius:12px;border:1px solid #e5e7eb;max-width:480px;margin:0 auto;}
+.r-header{text-align:center;padding-bottom:14px;border-bottom:2px solid #1a47b8;margin-bottom:18px;}
+.r-school{font-size:18px;font-weight:800;color:#1a47b8;}
+.r-contact{font-size:11px;color:#6b7280;margin-top:2px;}
+.r-title{font-size:12px;font-weight:700;color:#374151;margin-top:8px;text-transform:uppercase;letter-spacing:0.06em;}
+.r-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f3f4f6;font-size:13px;}
+.r-row .rl{color:#6b7280;font-weight:600;}
+.r-row .rv{font-weight:700;color:#111827;}
+.r-total{display:flex;justify-content:space-between;padding:12px 0 0;font-size:15px;font-weight:800;color:#1a47b8;margin-top:7px;border-top:2px solid #1a47b8;}
+.r-footer{margin-top:16px;font-size:11px;color:#9ca3af;text-align:center;}
+
+/* COLLECTIONS PROGRESS */
+.form-progress-item{margin-bottom:14px;}
+.form-progress-item:last-child{margin-bottom:0;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Nairobi School</div>
+      <div class="brand-dept">Finance Department</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard','nav-dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-label">Fee Management</div>
+    <div class="nav-item" id="nav-fee-structure" onclick="showSection('fee-structure','nav-fee-structure')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Fee Structure & Terms
+    </div>
+    <div class="nav-item" id="nav-payments" onclick="showSection('payments','nav-payments')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Record Payment
+    </div>
+    <div class="nav-item" id="nav-status" onclick="showSection('status','nav-status')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Payment Status
+    </div>
+    <div class="nav-item" id="nav-defaulters" onclick="showSection('defaulters','nav-defaulters')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Fee Defaulters
+    </div>
+    <div class="nav-label">Documents</div>
+    <div class="nav-item" id="nav-receipts" onclick="showSection('receipts','nav-receipts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Receipts
+    </div>
+    <div class="nav-label">Special</div>
+    <div class="nav-item" id="nav-scholarships" onclick="showSection('scholarships','nav-scholarships')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      Scholarships & Waivers
+    </div>
+    <div class="nav-item" id="nav-sms" onclick="showSection('sms','nav-sms')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      SMS Center
+    </div>
+    <div class="nav-item" id="nav-reports" onclick="showSection('reports','nav-reports')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Reports
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div class="user-avatar" id="user-initials">FN</div>
+      <div style="overflow:hidden"><div class="user-name">Finance Officer</div><div class="user-email" id="user-email-disp">—</div></div>
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="breadcrumb">
+      <span>Nairobi School</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="current" id="bc-current">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <!-- Active term pill — always visible -->
+      <div class="term-pill" id="term-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="term-pill-label">Loading...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="page-section active">
+      <div id="dash-no-term" class="no-term-warn" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <p>No active term. Go to <a onclick="showSection('fee-structure','nav-fee-structure')">Fee Structure & Terms</a> to create and activate one before recording payments.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon si-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div><div class="stat-value" id="d-expected">—</div><div class="stat-label">Expected (Term)</div><div class="stat-sub" id="d-term-name">—</div></div></div>
+        <div class="stat-card"><div class="stat-icon si-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="stat-value" id="d-collected">—</div><div class="stat-label">Total Collected</div><div class="stat-sub" id="d-pct">—</div></div></div>
+        <div class="stat-card"><div class="stat-icon si-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div><div class="stat-value" id="d-partial">0</div><div class="stat-label">Partial Payments</div><div class="stat-sub">Students with balance</div></div></div>
+        <div class="stat-card"><div class="stat-icon si-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="stat-value" id="d-unpaid">0</div><div class="stat-label">Not Paid</div><div class="stat-sub" id="d-outstanding">—</div></div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Collection by Form</div><div class="card-sub" id="d-prog-sub">—</div></div></div>
+          <div style="padding:18px" id="d-form-progress"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Recent Payments</div><div class="card-sub">Last 5 recorded this term</div></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Student</th><th>Amount</th><th>Date</th></tr></thead><tbody id="d-recent-tbody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEE STRUCTURE & TERMS -->
+    <div id="fee-structure" class="page-section">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+
+        <!-- TERMS -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Academic Terms</div><div class="card-sub">Create and set the active term</div></div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('term-modal')">+ New Term</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Term</th><th>Year</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="terms-tbody"></tbody></table>
+          </div>
+        </div>
+
+        <!-- FEE AMOUNTS -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Fee Amounts</div><div class="card-sub" id="fee-amounts-sub">Set fees per form for the active term</div></div>
+            <button class="btn btn-primary btn-sm" onclick="saveFees()">Save Fees</button>
+          </div>
+          <div style="padding:18px" id="fee-amounts-body">
+            <div style="text-align:center;color:#9ca3af;font-size:13px;padding:20px">Activate a term first</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECORD PAYMENT -->
+    <div id="payments" class="page-section">
+      <div class="card" style="max-width:680px">
+        <div class="card-header"><div><div class="card-title">Record Student Payment</div><div class="card-sub" id="pay-page-sub">Search a student and record their fee payment</div></div></div>
+        <div style="padding:20px">
+          <div id="pay-no-term" class="no-term-warn" style="display:none;margin-bottom:16px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <p>No active term. Set one in <a onclick="showSection('fee-structure','nav-fee-structure')">Fee Structure & Terms</a>.</p>
+          </div>
+
+          <!-- STEP 1: SEARCH STUDENT -->
+          <div class="sec-div" style="margin-top:0">Step 1 — Find Student</div>
+          <div class="ss-wrap fg">
+            <label class="flabel">Search by name or admission number</label>
+            <input type="text" class="finput" id="pay-search" placeholder="e.g. John Kamau or 20470" oninput="searchPayStudent()">
+            <div class="ss-results" id="pay-search-results"></div>
+          </div>
+
+          <!-- STEP 2: STUDENT INFO + FORM -->
+          <div id="pay-form-area" style="display:none">
+            <div class="sec-div">Step 2 — Confirm Details & Enter Payment</div>
+            <div class="s-info" id="pay-s-info"></div>
+            <div class="fg-grid">
+              <div class="fg"><label class="flabel">Amount (KES) *</label><input type="number" class="finput" id="pay-amount" placeholder="e.g. 15000"></div>
+              <div class="fg"><label class="flabel">Payment Date *</label><input type="date" class="finput" id="pay-date"></div>
+              <div class="fg"><label class="flabel">Payment Method</label>
+                <select class="fsel2" id="pay-method">
+                  <option value="M-PESA">M-PESA</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div class="fg"><label class="flabel">Transaction Ref / Code</label><input type="text" class="finput" id="pay-ref" placeholder="e.g. QKB7X2P90"></div>
+              <div class="fg" style="grid-column:1/-1"><label class="flabel">Notes (optional)</label><input type="text" class="finput" id="pay-notes" placeholder="Any additional info..."></div>
+            </div>
+            <div style="margin-top:16px;display:flex;gap:8px">
+              <button class="btn btn-primary" id="pay-submit-btn" onclick="submitPayment()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Save & Generate Receipt
+                <div class="spinner" id="pay-spinner"></div>
+              </button>
+              <button class="btn btn-outline" onclick="clearPayForm()">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAYMENT STATUS -->
+    <div id="status" class="page-section">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+        <div class="stat-card"><div class="stat-icon si-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="stat-value" id="ps-paid">0</div><div class="stat-label">Fully Paid</div></div></div>
+        <div class="stat-card"><div class="stat-icon si-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div><div class="stat-value" id="ps-partial">0</div><div class="stat-label">Partial</div></div></div>
+        <div class="stat-card"><div class="stat-icon si-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div><div class="stat-value" id="ps-unpaid">0</div><div class="stat-label">Not Paid</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">All Students — Payment Status</div><div class="card-sub" id="ps-sub">—</div></div>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">Export CSV</button>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="ps-search" placeholder="Search student..." oninput="renderStatus()"></div>
+          <select class="fsel" id="ps-form" onchange="renderStatus()"><option value="">All Forms</option><option value="1">Form 1</option><option value="2">Form 2</option><option value="3">Form 3</option><option value="4">Form 4</option></select>
+          <select class="fsel" id="ps-filter" onchange="renderStatus()"><option value="">All Status</option><option value="paid">Fully Paid</option><option value="partial">Partial</option><option value="unpaid">Not Paid</option></select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Adm No.</th><th>Form</th><th>Term Fee</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ps-tbody"></tbody></table></div>
+        <div class="pagination"><span id="ps-info">—</span><div class="page-btns" id="ps-btns"></div></div>
+      </div>
+    </div>
+
+    <!-- FEE DEFAULTERS -->
+    <div id="defaulters" class="page-section">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Fee Defaulters</div><div class="card-sub" id="def-sub">Students with outstanding balances</div></div>
+          <button class="btn btn-sm" style="background:#fff7ed;color:#ea580c;border:1.5px solid #fed7aa;font-weight:700;font-family:Nunito,sans-serif;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:12px;display:inline-flex;align-items:center;gap:5px" onclick="showSection('sms','nav-sms')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            SMS All Defaulters
+          </button>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="def-search" placeholder="Search..." oninput="renderDefaulters()"></div>
+          <select class="fsel" id="def-form" onchange="renderDefaulters()"><option value="">All Forms</option><option value="1">Form 1</option><option value="2">Form 2</option><option value="3">Form 3</option><option value="4">Form 4</option></select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Adm No.</th><th>Form</th><th>Parent Contact</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="def-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- RECEIPTS -->
+    <div id="receipts" class="page-section">
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Payment Receipts</div><div class="card-sub">All issued receipts</div></div></div>
+        <div class="filter-bar">
+          <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="rec-search" placeholder="Search student or receipt no..." oninput="renderReceipts()"></div>
+          <select class="fsel" id="rec-term" onchange="renderReceipts()"><option value="">All Terms</option></select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Receipt No.</th><th>Student</th><th>Form</th><th>Term</th><th>Amount</th><th>Method</th><th>Date</th><th>Actions</th></tr></thead><tbody id="rec-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SCHOLARSHIPS -->
+    <div id="scholarships" class="page-section">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Scholarships & Fee Waivers</div><div class="card-sub" id="sch-sub">Students with custom fee arrangements</div></div>
+          <button class="btn btn-primary btn-sm" onclick="openSchModal()">+ Add</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Form</th><th>Type</th><th>Standard Fee</th><th>Custom Fee</th><th>Discount</th><th>Notes</th><th>Actions</th></tr></thead><tbody id="sch-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SMS CENTER -->
+    <div id="sms" class="page-section">
+      <div style="display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Compose SMS</div><div class="card-sub">Messages will be sent once your SMS provider is integrated</div></div></div>
+          <div style="padding:18px">
+            <div class="fg">
+              <label class="flabel">Send To</label>
+              <select class="fsel2" id="sms-to" onchange="updateSMSCount()">
+                <option value="defaulters">All Fee Defaulters</option>
+                <option value="partial">Partial Payment Students</option>
+                <option value="unpaid">Not Paid Students</option>
+                <option value="form1def">Form 1 Defaulters</option>
+                <option value="form2def">Form 2 Defaulters</option>
+                <option value="form3def">Form 3 Defaulters</option>
+                <option value="form4def">Form 4 Defaulters</option>
+                <option value="all">All Parents</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="flabel">Message</label>
+              <textarea class="finput" id="sms-msg" rows="5">Dear Parent/Guardian, your child has an outstanding fee balance for [TERM]. Please visit the school finance office at your earliest convenience. — Nairobi School</textarea>
+            </div>
+            <div style="font-size:12px;color:#6b7280;margin-bottom:14px">Recipients: <strong id="sms-count">—</strong> parents</div>
+            <button class="btn btn-primary" onclick="logSMS()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Queue SMS
+            </button>
+            <p style="font-size:11px;color:#9ca3af;margin-top:8px">SMS will be dispatched once you integrate your provider.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">SMS Log</div><div class="card-sub">Previously queued messages</div></div></div>
+          <div id="sms-log-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="reports" class="page-section">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+        <div class="card" style="cursor:pointer" onclick="genReport('by_form')"><div style="padding:22px;text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="#1a47b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;margin-bottom:10px"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><div class="card-title">Collection by Form</div><div style="font-size:12px;color:#6b7280;margin-top:4px">Fee collection progress per form</div><button class="btn btn-outline btn-sm" style="margin-top:12px">Generate</button></div></div>
+        <div class="card" style="cursor:pointer" onclick="genReport('defaulters')"><div style="padding:22px;text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;margin-bottom:10px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div class="card-title">Defaulters Report</div><div style="font-size:12px;color:#6b7280;margin-top:4px">Full list with outstanding balances</div><button class="btn btn-outline btn-sm" style="margin-top:12px">Generate</button></div></div>
+        <div class="card" style="cursor:pointer" onclick="genReport('scholarships')"><div style="padding:22px;text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;margin-bottom:10px"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><div class="card-title">Scholarship Summary</div><div style="font-size:12px;color:#6b7280;margin-top:4px">All waivers and scholarships</div><button class="btn btn-outline btn-sm" style="margin-top:12px">Generate</button></div></div>
+      </div>
+      <div class="card" id="report-card" style="display:none">
+        <div class="card-header"><div><div class="card-title" id="report-title">—</div><div class="card-sub" id="report-sub">—</div></div><button class="btn btn-outline btn-sm" onclick="printReport()">Print</button></div>
+        <div class="table-wrap" id="report-body"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- TERM MODAL -->
+<div class="modal-overlay" id="term-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header"><div><div class="modal-title">Create New Term</div><div class="modal-sub">Set up a new academic term</div></div><button class="modal-close" onclick="closeModal('term-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="fg-grid">
+        <div class="fg"><label class="flabel">Term Number *</label><select class="fsel2" id="t-num"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
+        <div class="fg"><label class="flabel">Year *</label><input type="number" class="finput" id="t-year" value="2025" placeholder="e.g. 2025"></div>
+      </div>
+      <div class="fg"><label class="flabel">Display Name *</label><input type="text" class="finput" id="t-name" placeholder="e.g. Term 1 2025"></div>
+      <div class="fg" style="flex-direction:row;align-items:center;gap:8px;margin-top:4px">
+        <input type="checkbox" id="t-active" style="width:16px;height:16px;cursor:pointer;flex-shrink:0">
+        <label for="t-active" class="flabel" style="cursor:pointer">Set as active term immediately</label>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="saveTerm()">Create Term</button><button class="btn btn-outline" onclick="closeModal('term-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- RECEIPT VIEW MODAL -->
+<div class="modal-overlay" id="receipt-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><div><div class="modal-title">Payment Receipt</div><div class="modal-sub" id="rec-modal-sub">—</div></div><button class="modal-close" onclick="closeModal('receipt-modal')">✕</button></div>
+    <div class="modal-body" id="rec-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="doPrint()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print / Download
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('receipt-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCHOLARSHIP MODAL -->
+<div class="modal-overlay" id="sch-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header"><div><div class="modal-title">Add Scholarship / Waiver</div><div class="modal-sub">Assign a custom fee to a student for the active term</div></div><button class="modal-close" onclick="closeModal('sch-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="fg ss-wrap">
+        <label class="flabel">Search Student *</label>
+        <input type="text" class="finput" id="sch-search" placeholder="Type name or admission number..." oninput="searchSchStudent()">
+        <div class="ss-results" id="sch-results"></div>
+      </div>
+      <div id="sch-s-info"></div>
+      <div class="fg-grid">
+        <div class="fg"><label class="flabel">Type *</label><select class="fsel2" id="sch-type"><option value="scholarship">Scholarship</option><option value="waiver">Fee Waiver</option></select></div>
+        <div class="fg"><label class="flabel">Custom Amount (KES) *</label><input type="number" class="finput" id="sch-amount" placeholder="e.g. 10000"></div>
+        <div class="fg" style="grid-column:1/-1"><label class="flabel">Notes / Reason</label><input type="text" class="finput" id="sch-notes" placeholder="e.g. Needy student, sports scholarship..."></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="saveScholarship()">Save</button><button class="btn btn-outline" onclick="closeModal('sch-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal modal-sm">
+    <div class="confirm-box">
+      <div class="confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+      <div class="confirm-title">Are you sure?</div>
+      <div class="confirm-msg" id="confirm-msg">This cannot be undone.</div>
+      <div class="confirm-btns"><button class="btn btn-danger-soft" onclick="runDel()">Yes, Delete</button><button class="btn btn-outline" onclick="closeModal('confirm-modal')">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span id="toast-msg"></span></div>
+
+<script>
+const SUPABASE_URL='https://tatsyyshaekfphlradlh.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhdHN5eXNoYWVrZnBobHJhZGxoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMTg5NjEsImV4cCI6MjA4NzU5NDk2MX0.LPJUqSSGjV0vUjS3YFr7OnHq7AwyWOUd0zwNUGLSxNM';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+let activeTerm=null,allTerms=[],allStudents=[],allPayments=[],allFeeStructure=[],allScholarships=[],allSmsLogs=[];
+let selPayStudentId=null,selSchStudentId=null,delCb=null;
+let psPage=1; const PG=12;
+
+/* ── INIT ── */
+async function init(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){window.location.href='login.html';return;}
+  document.getElementById('user-email-disp').textContent=session.user.email;
+  document.getElementById('user-initials').textContent=session.user.email.substring(0,2).toUpperCase();
+  await loadAll();
+}
+
+async function loadAll(){
+  await Promise.all([loadTerms(),loadStudents(),loadPayments(),loadScholarships(),loadSmsLogs()]);
+  refreshAll();
+}
+
+async function loadTerms(){
+  const {data}=await db.from('terms').select('*').order('year',{ascending:false}).order('term_number',{ascending:false});
+  allTerms=data||[];
+  activeTerm=allTerms.find(t=>t.is_active)||null;
+}
+async function loadStudents(){const {data}=await db.from('students').select('*').order('form').order('full_name');allStudents=data||[];}
+async function loadPayments(){const {data}=await db.from('payments').select('*').order('created_at',{ascending:false});allPayments=data||[];}
+async function loadFeeStructure(){const {data}=await db.from('fee_structure').select('*');allFeeStructure=data||[];}
+async function loadScholarships(){const {data}=await db.from('scholarships').select('*');allScholarships=data||[];}
+async function loadSmsLogs(){const {data}=await db.from('sms_logs').select('*').order('created_at',{ascending:false});allSmsLogs=data||[];}
+
+function refreshAll(){
+  updateTermPill();
+  renderTermsTable();
+  renderFeeAmountsForm();
+  renderDashboard();
+  renderStatus();
+  renderDefaulters();
+  renderReceipts();
+  renderScholarshipsTable();
+  renderSmsLog();
+  updateSMSCount();
+  renderTermFilter();
+}
+
+/* ── TERM PILL ── */
+function updateTermPill(){
+  const pill=document.getElementById('term-pill');
+  const lbl=document.getElementById('term-pill-label');
+  const noTerm=document.getElementById('dash-no-term');
+  if(activeTerm){
+    pill.className='term-pill';
+    lbl.textContent=activeTerm.name;
+    if(noTerm) noTerm.style.display='none';
+  } else {
+    pill.className='term-pill no-term';
+    lbl.textContent='No active term';
+    if(noTerm) noTerm.style.display='flex';
+  }
+  const payNoTerm=document.getElementById('pay-no-term');
+  if(payNoTerm) payNoTerm.style.display=activeTerm?'none':'flex';
+}
+
+/* ── HELPERS ── */
+function getStudentFee(s){
+  if(!activeTerm) return 0;
+  const sch=allScholarships.find(x=>x.student_id===s.id&&x.term_id===activeTerm.id);
+  if(sch) return Number(sch.custom_amount);
+  const fs=allFeeStructure.find(f=>f.term_id===activeTerm.id&&f.form===s.form);
+  return fs?Number(fs.amount):0;
+}
+function getStudentFeeForTerm(s,termId){
+  const sch=allScholarships.find(x=>x.student_id===s.id&&x.term_id===termId);
+  if(sch) return Number(sch.custom_amount);
+  const fs=allFeeStructure.find(f=>f.term_id===termId&&f.form===s.form);
+  return fs?Number(fs.amount):0;
+}
+function getPaidForTerm(studentId,termId){return allPayments.filter(p=>p.student_id===studentId&&p.term_id===termId).reduce((a,p)=>a+Number(p.amount),0);}
+function getPaid(studentId){return activeTerm?getPaidForTerm(studentId,activeTerm.id):0;}
+function status(fee,paid){if(!fee||fee===0)return 'no-fee';if(paid>=fee)return 'paid';if(paid>0)return 'partial';return 'unpaid';}
+function statusBadge(st){if(st==='paid')return '<span class="badge b-green">Fully Paid</span>';if(st==='partial')return '<span class="badge b-orange">Partial</span>';if(st==='unpaid')return '<span class="badge b-red">Not Paid</span>';return '<span class="badge b-gray">No Fee Set</span>';}
+function kes(n){return 'KES '+Number(n||0).toLocaleString('en-KE');}
+function esc(s){if(s==null)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+/* ── DASHBOARD ── */
+function renderDashboard(){
+  if(!activeTerm){
+    ['d-expected','d-collected','d-partial','d-unpaid'].forEach(id=>document.getElementById(id).textContent='—');
+    document.getElementById('d-form-progress').innerHTML='<div style="text-align:center;color:#9ca3af;font-size:13px">Set an active term to see data</div>';
+    document.getElementById('d-recent-tbody').innerHTML='<tr><td colspan="3" style="text-align:center;padding:20px;color:#9ca3af;font-size:13px">No active term</td></tr>';
+    return;
+  }
+  document.getElementById('d-term-name').textContent=activeTerm.name;
+  let exp=0,col=0,part=0,unp=0,out=0;
+  allStudents.forEach(s=>{
+    const fee=getStudentFee(s),paid=getPaid(s.id),st=status(fee,paid);
+    exp+=fee;col+=paid;
+    if(st==='partial'){part++;out+=(fee-paid);}
+    if(st==='unpaid'&&fee>0){unp++;out+=fee;}
+  });
+  document.getElementById('d-expected').textContent=kes(exp);
+  document.getElementById('d-collected').textContent=kes(col);
+  document.getElementById('d-pct').textContent=exp>0?Math.round(col/exp*100)+'% of target':'No fee set';
+  document.getElementById('d-partial').textContent=part;
+  document.getElementById('d-unpaid').textContent=unp;
+  document.getElementById('d-outstanding').textContent=kes(out)+' outstanding';
+  document.getElementById('d-prog-sub').textContent=activeTerm.name;
+
+  const fp=document.getElementById('d-form-progress');
+  fp.innerHTML=[1,2,3,4].map(f=>{
+    const fs=allStudents.filter(s=>s.form===f);
+    const fe=fs.reduce((a,s)=>a+getStudentFee(s),0);
+    const fc=fs.reduce((a,s)=>a+getPaid(s.id),0);
+    const pct=fe>0?Math.round(fc/fe*100):0;
+    const col=pct>=80?'#16a34a':pct>=50?'#ea580c':'#dc2626';
+    return `<div class="form-progress-item">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">
+        <span style="font-weight:700">Form ${f} <span style="color:#9ca3af;font-weight:400">(${fs.length} students)</span></span>
+        <span style="font-weight:700">${kes(fc)} / ${kes(fe)}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+
+  const recent=allPayments.filter(p=>p.term_id===activeTerm.id).slice(0,5);
+  const tbody=document.getElementById('d-recent-tbody');
+  if(!recent.length){tbody.innerHTML='<tr><td colspan="3" style="text-align:center;padding:20px;color:#9ca3af;font-size:13px">No payments yet</td></tr>';return;}
+  tbody.innerHTML=recent.map(p=>{
+    const s=allStudents.find(x=>x.id===p.student_id);
+    return `<tr><td style="font-weight:700;font-size:13px">${esc(s?s.full_name:'—')}</td><td style="color:#16a34a;font-weight:700">${kes(p.amount)}</td><td style="font-size:12px;color:#6b7280">${p.payment_date}</td></tr>`;
+  }).join('');
+}
+
+/* ── TERMS TABLE ── */
+function renderTermsTable(){
+  const tbody=document.getElementById('terms-tbody');
+  if(!allTerms.length){tbody.innerHTML='<tr><td colspan="4"><div class="empty-state"><p>No terms yet. Create your first term.</p></div></td></tr>';return;}
+  tbody.innerHTML=allTerms.map(t=>`
+    <tr>
+      <td style="font-weight:700">Term ${t.term_number} — ${esc(t.name)}</td>
+      <td>${t.year}</td>
+      <td>${t.is_active?'<span class="badge b-green">Active</span>':'<span class="badge b-gray">Inactive</span>'}</td>
+      <td><div class="action-btns">
+        ${!t.is_active?`<button class="icon-btn pay" title="Set Active" onclick="setActive('${t.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>`:'<span style="font-size:11px;color:#16a34a;font-weight:700;padding:0 4px">✓ Active</span>'}
+        <button class="icon-btn del" title="Delete" onclick="confirmDel('term','${t.id}','${esc(t.name)}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div></td>
+    </tr>`).join('');
+}
+
+async function saveTerm(){
+  const num=document.getElementById('t-num').value;
+  const year=parseInt(document.getElementById('t-year').value);
+  const name=document.getElementById('t-name').value.trim()||`Term ${num} ${year}`;
+  const isActive=document.getElementById('t-active').checked;
+  if(!year){showToast('Enter a year','error');return;}
+  if(isActive) await db.from('terms').update({is_active:false}).eq('is_active',true);
+  const {error}=await db.from('terms').insert([{name,year,term_number:parseInt(num),is_active:isActive}]);
+  if(error){showToast(error.code==='23505'?'Term already exists':error.message,'error');return;}
+  showToast('Term created!','success');
+  closeModal('term-modal');
+  await loadTerms(); await loadPayments(); await loadFeeStructure();
+  refreshAll();
+}
+
+async function setActive(id){
+  await db.from('terms').update({is_active:false}).eq('is_active',true);
+  await db.from('terms').update({is_active:true}).eq('id',id);
+  showToast('Active term updated!','success');
+  await loadTerms(); await loadFeeStructure();
+  refreshAll();
+}
+
+/* ── FEE AMOUNTS FORM ── */
+function renderFeeAmountsForm(){
+  const body=document.getElementById('fee-amounts-body');
+  const sub=document.getElementById('fee-amounts-sub');
+  if(!activeTerm){body.innerHTML='<div style="text-align:center;color:#9ca3af;font-size:13px;padding:20px">Activate a term first</div>';return;}
+  sub.textContent='Active: '+activeTerm.name;
+  body.innerHTML=`<div class="fg-grid">`+[1,2,3,4].map(form=>{
+    const ex=allFeeStructure.find(f=>f.term_id===activeTerm.id&&f.form===form);
+    return `<div class="fg"><label class="flabel">Form ${form} (KES)</label><input type="number" class="finput" id="ff-${form}" placeholder="Enter amount" value="${ex?ex.amount:''}"></div>`;
+  }).join('')+`</div>`;
+}
+
+async function saveFees(){
+  if(!activeTerm){showToast('No active term','error');return;}
+  let saved=0;
+  for(let f=1;f<=4;f++){
+    const v=document.getElementById('ff-'+f)?.value;
+    if(!v) continue;
+    const amount=parseFloat(v);
+    const ex=allFeeStructure.find(x=>x.term_id===activeTerm.id&&x.form===f);
+    if(ex) await db.from('fee_structure').update({amount}).eq('id',ex.id);
+    else await db.from('fee_structure').insert([{term_id:activeTerm.id,form:f,amount}]);
+    saved++;
+  }
+  if(!saved){showToast('Enter at least one amount','error');return;}
+  showToast('Fees saved!','success');
+  await loadFeeStructure();
+  refreshAll();
+}
+
+/* ── PAYMENT SEARCH & RECORD ── */
+function searchPayStudent(){
+  const q=document.getElementById('pay-search').value.toLowerCase().trim();
+  const res=document.getElementById('pay-search-results');
+  if(q.length<2){res.style.display='none';return;}
+  const m=allStudents.filter(s=>s.full_name.toLowerCase().includes(q)||s.admission_number.toLowerCase().includes(q)).slice(0,8);
+  if(!m.length){res.style.display='none';return;}
+  res.style.display='block';
+  res.innerHTML=m.map(s=>`<div class="ss-item" onclick="selectPayStudent('${s.id}')"><div class="sn">${esc(s.full_name)}</div><div class="sa">${esc(s.admission_number)} · Form ${s.form} · ${esc(s.stream)}</div></div>`).join('');
+}
+
+function selectPayStudent(id){
+  selPayStudentId=id;
+  document.getElementById('pay-search-results').style.display='none';
+  const s=allStudents.find(x=>x.id===id);
+  document.getElementById('pay-search').value=s.full_name;
+  const fee=getStudentFee(s),paid=getPaid(id),bal=fee-paid;
+  document.getElementById('pay-s-info').innerHTML=`
+    <div class="s-info">
+      <div class="sn">${esc(s.full_name)}</div>
+      <div class="sm">${esc(s.admission_number)} · Form ${s.form} · ${esc(s.stream)} · ${esc(s.dormitory||'—')}</div>
+      <div class="sf">
+        <span>Term Fee: <span>${kes(fee)}</span></span>
+        <span>Paid: <span class="paid">${kes(paid)}</span></span>
+        <span>Balance: <span class="bal">${kes(bal)}</span></span>
+      </div>
+      ${!activeTerm?'<div style="color:#dc2626;font-size:12px;margin-top:6px;font-weight:600">⚠ No active term set</div>':''}
+      ${fee===0&&activeTerm?'<div style="color:#ea580c;font-size:12px;margin-top:6px;font-weight:600">⚠ No fee set for Form '+s.form+' in '+activeTerm.name+'. Set it in Fee Structure first.</div>':''}
+    </div>`;
+  document.getElementById('pay-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('pay-amount').value=bal>0?bal:'';
+  document.getElementById('pay-ref').value='';
+  document.getElementById('pay-notes').value='';
+  document.getElementById('pay-form-area').style.display='block';
+}
+
+function clearPayForm(){
+  selPayStudentId=null;
+  document.getElementById('pay-search').value='';
+  document.getElementById('pay-form-area').style.display='none';
+}
+
+async function submitPayment(){
+  if(!selPayStudentId){showToast('Select a student first','error');return;}
+  if(!activeTerm){showToast('No active term','error');return;}
+  const amount=parseFloat(document.getElementById('pay-amount').value);
+  const date=document.getElementById('pay-date').value;
+  const method=document.getElementById('pay-method').value;
+  const ref=document.getElementById('pay-ref').value.trim();
+  const notes=document.getElementById('pay-notes').value.trim();
+  if(!amount||amount<=0){showToast('Enter a valid amount','error');return;}
+  if(!date){showToast('Select a date','error');return;}
+  const btn=document.getElementById('pay-submit-btn');
+  const sp=document.getElementById('pay-spinner');
+  btn.disabled=true;sp.style.display='block';
+  const receiptNo='RCP-'+Date.now();
+  const {error}=await db.from('payments').insert([{
+    student_id:selPayStudentId,term_id:activeTerm.id,amount,payment_date:date,
+    payment_method:method,transaction_ref:ref||null,notes:notes||null,receipt_number:receiptNo
+  }]);
+  btn.disabled=false;sp.style.display='none';
+  if(error){showToast('Failed: '+error.message,'error');return;}
+  showToast('Payment recorded!','success');
+  await loadPayments();
+  refreshAll();
+  clearPayForm();
+  openReceiptModal(receiptNo);
+}
+
+/* ── RECEIPT MODAL ── */
+function openReceiptModal(receiptNo){
+  const p=allPayments.find(x=>x.receipt_number===receiptNo);
+  if(!p) return;
+  const s=allStudents.find(x=>x.id===p.student_id);
+  const term=allTerms.find(t=>t.id===p.term_id);
+  document.getElementById('rec-modal-sub').textContent=receiptNo;
+  document.getElementById('rec-modal-body').innerHTML=receiptHTML(p,s,term);
+  openModal('receipt-modal');
+}
+
+function receiptHTML(p,s,term){
+  return `<div class="receipt-area" id="rprint">
+    <div class="r-header">
+      <div class="r-school">Nairobi School</div>
+      <div class="r-contact">P.O. Box 000-00100, Nairobi · finance@nairobischool.co.ke</div>
+      <div class="r-title">Official Fee Receipt</div>
+    </div>
+    <div class="r-row"><span class="rl">Receipt No.</span><span class="rv" style="font-family:monospace">${esc(p.receipt_number)}</span></div>
+    <div class="r-row"><span class="rl">Student Name</span><span class="rv">${esc(s?s.full_name:'—')}</span></div>
+    <div class="r-row"><span class="rl">Admission No.</span><span class="rv" style="font-family:monospace">${esc(s?s.admission_number:'—')}</span></div>
+    <div class="r-row"><span class="rl">Form / Stream</span><span class="rv">Form ${s?s.form:'—'} — ${esc(s?s.stream:'—')}</span></div>
+    ${s&&s.dormitory?`<div class="r-row"><span class="rl">Dormitory</span><span class="rv">${esc(s.dormitory)}</span></div>`:''}
+    <div class="r-row"><span class="rl">Term</span><span class="rv">${esc(term?term.name:'—')}</span></div>
+    <div class="r-row"><span class="rl">Payment Method</span><span class="rv">${esc(p.payment_method)}</span></div>
+    ${p.transaction_ref?`<div class="r-row"><span class="rl">Transaction Ref</span><span class="rv" style="font-family:monospace">${esc(p.transaction_ref)}</span></div>`:''}
+    <div class="r-row"><span class="rl">Payment Date</span><span class="rv">${p.payment_date}</span></div>
+    ${p.notes?`<div class="r-row"><span class="rl">Notes</span><span class="rv">${esc(p.notes)}</span></div>`:''}
+    <div class="r-total"><span>Amount Paid</span><span>${kes(p.amount)}</span></div>
+    <div class="r-footer">This is an official receipt. Please retain for your records.<br>Issued: ${new Date(p.created_at).toLocaleString('en-GB')}</div>
+  </div>`;
+}
+
+function doPrint(){
+  const a=document.getElementById('rprint');
+  if(!a) return;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Receipt</title><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Nunito',sans-serif;padding:32px;max-width:500px;margin:0 auto}.receipt-area{background:#fff}.r-header{text-align:center;padding-bottom:12px;border-bottom:2px solid #1a47b8;margin-bottom:16px}.r-school{font-size:18px;font-weight:800;color:#1a47b8}.r-contact{font-size:11px;color:#6b7280;margin-top:2px}.r-title{font-size:11px;font-weight:700;color:#374151;margin-top:7px;text-transform:uppercase;letter-spacing:.06em}.r-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f3f4f6;font-size:13px}.rl{color:#6b7280;font-weight:600}.rv{font-weight:700}.r-total{display:flex;justify-content:space-between;padding:12px 0 0;font-size:15px;font-weight:800;color:#1a47b8;margin-top:6px;border-top:2px solid #1a47b8}.r-footer{margin-top:14px;font-size:11px;color:#9ca3af;text-align:center;line-height:1.5}@media print{body{padding:0}}</style></head><body>${a.outerHTML}</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+
+/* ── PAYMENT STATUS ── */
+function statusStudents(){
+  return allStudents.map(s=>({s,fee:getStudentFee(s),paid:getPaid(s.id)})).map(x=>({...x,st:status(x.fee,x.paid),bal:x.fee-x.paid}));
+}
+
+function renderStatus(){
+  const q=(document.getElementById('ps-search')?.value||'').toLowerCase();
+  const form=document.getElementById('ps-form')?.value||'';
+  const filt=document.getElementById('ps-filter')?.value||'';
+  const list=statusStudents().filter(x=>{
+    return (!q||x.s.full_name.toLowerCase().includes(q)||x.s.admission_number.toLowerCase().includes(q))
+      &&(!form||String(x.s.form)===form)&&(!filt||x.st===filt);
+  });
+  // counts
+  const all=statusStudents();
+  document.getElementById('ps-paid').textContent=all.filter(x=>x.st==='paid').length;
+  document.getElementById('ps-partial').textContent=all.filter(x=>x.st==='partial').length;
+  document.getElementById('ps-unpaid').textContent=all.filter(x=>x.st==='unpaid').length;
+  document.getElementById('ps-sub').textContent=activeTerm?activeTerm.name:'No active term';
+
+  const start=(psPage-1)*PG,slice=list.slice(start,start+PG);
+  const tbody=document.getElementById('ps-tbody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:#9ca3af">No students found</td></tr>';return;}
+  tbody.innerHTML=slice.map(x=>`<tr>
+    <td style="font-weight:700">${esc(x.s.full_name)}</td>
+    <td style="font-size:12px;color:#6b7280;font-weight:600">${esc(x.s.admission_number)}</td>
+    <td><span class="badge b-blue">Form ${x.s.form}</span></td>
+    <td style="font-weight:700">${x.fee>0?kes(x.fee):'—'}</td>
+    <td style="color:#16a34a;font-weight:700">${x.paid>0?kes(x.paid):'—'}</td>
+    <td style="color:${x.bal>0?'#dc2626':'inherit'};font-weight:700">${x.bal>0?kes(x.bal):'—'}</td>
+    <td>${statusBadge(x.st)}</td>
+    <td><button class="icon-btn pay" title="Record Payment" onclick="showSection('payments','nav-payments');setTimeout(()=>{document.getElementById('pay-search').value='${esc(x.s.full_name)}';searchPayStudent();},100)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    </button></td>
+  </tr>`).join('');
+  renderPagination('ps-info','ps-btns',list.length,psPage,PG,p=>{psPage=p;renderStatus();});
+}
+
+/* ── DEFAULTERS ── */
+function renderDefaulters(){
+  const q=(document.getElementById('def-search')?.value||'').toLowerCase();
+  const form=document.getElementById('def-form')?.value||'';
+  const list=statusStudents().filter(x=>(x.st==='unpaid'||x.st==='partial')&&(!q||x.s.full_name.toLowerCase().includes(q)||x.s.admission_number.toLowerCase().includes(q))&&(!form||String(x.s.form)===form));
+  document.getElementById('def-sub').textContent=`${list.length} student${list.length!==1?'s':''} with outstanding balances${activeTerm?' — '+activeTerm.name:''}`;
+  const tbody=document.getElementById('def-tbody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><h3>No defaulters!</h3><p>All students with a fee set have paid.</p></div></td></tr>';return;}
+  tbody.innerHTML=list.map(x=>`<tr>
+    <td style="font-weight:700">${esc(x.s.full_name)}</td>
+    <td style="font-size:12px;color:#6b7280;font-weight:600">${esc(x.s.admission_number)}</td>
+    <td><span class="badge b-blue">Form ${x.s.form}</span></td>
+    <td style="font-size:12px">${esc(x.s.primary_contact_phone||'—')}</td>
+    <td style="font-weight:800;color:#dc2626">${kes(x.bal)}</td>
+    <td>${statusBadge(x.st)}</td>
+    <td><div class="action-btns">
+      <button class="icon-btn pay" title="Record Payment" onclick="showSection('payments','nav-payments');setTimeout(()=>{document.getElementById('pay-search').value='${esc(x.s.full_name)}';searchPayStudent();},100)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </button>
+    </div></td>
+  </tr>`).join('');
+}
+
+/* ── RECEIPTS ── */
+function renderTermFilter(){
+  const sel=document.getElementById('rec-term');
+  if(!sel) return;
+  sel.innerHTML='<option value="">All Terms</option>'+allTerms.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+}
+
+function renderReceipts(){
+  const q=(document.getElementById('rec-search')?.value||'').toLowerCase();
+  const termFilt=document.getElementById('rec-term')?.value||'';
+  const filtered=allPayments.filter(p=>{
+    const s=allStudents.find(x=>x.id===p.student_id);
+    return (!q||(s&&(s.full_name.toLowerCase().includes(q)||p.receipt_number?.toLowerCase().includes(q))))
+      &&(!termFilt||p.term_id===termFilt);
+  });
+  const tbody=document.getElementById('rec-tbody');
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:40px;color:#9ca3af">No receipts yet</td></tr>';return;}
+  tbody.innerHTML=filtered.map(p=>{
+    const s=allStudents.find(x=>x.id===p.student_id);
+    const term=allTerms.find(t=>t.id===p.term_id);
+    return `<tr>
+      <td style="font-family:monospace;font-size:12px;font-weight:700">${esc(p.receipt_number||'—')}</td>
+      <td style="font-weight:700">${esc(s?s.full_name:'—')}</td>
+      <td>${s?`<span class="badge b-blue">Form ${s.form}</span>`:'—'}</td>
+      <td style="font-size:12px;color:#6b7280">${esc(term?term.name:'—')}</td>
+      <td style="color:#16a34a;font-weight:700">${kes(p.amount)}</td>
+      <td><span class="badge b-gray">${esc(p.payment_method)}</span></td>
+      <td style="font-size:12px;color:#6b7280">${p.payment_date}</td>
+      <td><div class="action-btns">
+        <button class="icon-btn" title="View Receipt" onclick="openReceiptModal('${esc(p.receipt_number)}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button class="icon-btn del" title="Delete" onclick="confirmDel('payment','${p.id}','receipt ${esc(p.receipt_number)}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── SCHOLARSHIPS ── */
+function openSchModal(){
+  selSchStudentId=null;
+  document.getElementById('sch-search').value='';
+  document.getElementById('sch-s-info').innerHTML='';
+  document.getElementById('sch-amount').value='';
+  document.getElementById('sch-notes').value='';
+  openModal('sch-modal');
+}
+
+function searchSchStudent(){
+  const q=document.getElementById('sch-search').value.toLowerCase().trim();
+  const res=document.getElementById('sch-results');
+  if(q.length<2){res.style.display='none';return;}
+  const m=allStudents.filter(s=>s.full_name.toLowerCase().includes(q)||s.admission_number.toLowerCase().includes(q)).slice(0,6);
+  if(!m.length){res.style.display='none';return;}
+  res.style.display='block';
+  res.innerHTML=m.map(s=>`<div class="ss-item" onclick="selectSchStudent('${s.id}')"><div class="sn">${esc(s.full_name)}</div><div class="sa">${esc(s.admission_number)} · Form ${s.form}</div></div>`).join('');
+}
+
+function selectSchStudent(id){
+  selSchStudentId=id;
+  const s=allStudents.find(x=>x.id===id);
+  document.getElementById('sch-search').value=s.full_name;
+  document.getElementById('sch-results').style.display='none';
+  const fs=activeTerm?allFeeStructure.find(f=>f.term_id===activeTerm.id&&f.form===s.form):null;
+  document.getElementById('sch-s-info').innerHTML=`<div class="s-info" style="margin-bottom:12px"><div class="sn">${esc(s.full_name)}</div><div class="sm">Adm: ${esc(s.admission_number)} · Form ${s.form} · Standard fee: ${fs?kes(fs.amount):'Not set'}</div></div>`;
+  if(fs) document.getElementById('sch-amount').value=fs.amount;
+}
+
+async function saveScholarship(){
+  if(!selSchStudentId){showToast('Select a student','error');return;}
+  if(!activeTerm){showToast('No active term','error');return;}
+  const type=document.getElementById('sch-type').value;
+  const amount=parseFloat(document.getElementById('sch-amount').value);
+  const notes=document.getElementById('sch-notes').value.trim();
+  if(!amount||amount<0){showToast('Enter a valid amount','error');return;}
+  const {error}=await db.from('scholarships').upsert([{student_id:selSchStudentId,term_id:activeTerm.id,type,custom_amount:amount,notes:notes||null}]);
+  if(error){showToast('Failed: '+error.message,'error');return;}
+  showToast('Saved!','success');
+  closeModal('sch-modal');
+  await loadScholarships();
+  refreshAll();
+}
+
+function renderScholarshipsTable(){
+  const tbody=document.getElementById('sch-tbody');
+  if(!activeTerm){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:#9ca3af">Activate a term first</td></tr>';return;}
+  const list=allScholarships.filter(x=>x.term_id===activeTerm.id);
+  if(!list.length){tbody.innerHTML='<tr><td colspan="8"><div class="empty-state"><p>No scholarships or waivers for '+esc(activeTerm.name)+'.</p></div></td></tr>';return;}
+  tbody.innerHTML=list.map(sc=>{
+    const s=allStudents.find(x=>x.id===sc.student_id);
+    const fs=allFeeStructure.find(f=>f.term_id===activeTerm.id&&f.form===(s?s.form:0));
+    const std=fs?Number(fs.amount):0;
+    const disc=std>0?Math.round((1-sc.custom_amount/std)*100):0;
+    return `<tr>
+      <td style="font-weight:700">${esc(s?s.full_name:'—')}</td>
+      <td>${s?`<span class="badge b-blue">Form ${s.form}</span>`:'—'}</td>
+      <td><span class="badge ${sc.type==='scholarship'?'b-purple':'b-orange'}">${sc.type==='scholarship'?'Scholarship':'Waiver'}</span></td>
+      <td>${std>0?kes(std):'—'}</td>
+      <td style="color:#16a34a;font-weight:700">${kes(sc.custom_amount)}</td>
+      <td style="color:#16a34a;font-weight:700">${disc>0?disc+'% off':'—'}</td>
+      <td style="font-size:12px;color:#6b7280">${esc(sc.notes||'—')}</td>
+      <td><button class="icon-btn del" onclick="confirmDel('scholarship','${sc.id}','${esc(s?s.full_name:'')}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('sch-sub').textContent='Active term: '+(activeTerm?activeTerm.name:'—');
+}
+
+/* ── SMS ── */
+function updateSMSCount(){
+  const val=document.getElementById('sms-to')?.value||'defaulters';
+  const def=statusStudents().filter(x=>x.st==='unpaid'||x.st==='partial');
+  let count=0;
+  if(val==='defaulters') count=def.length;
+  else if(val==='partial') count=statusStudents().filter(x=>x.st==='partial').length;
+  else if(val==='unpaid') count=statusStudents().filter(x=>x.st==='unpaid').length;
+  else if(val.startsWith('form')&&val.endsWith('def')) count=def.filter(x=>x.s.form===parseInt(val[4])).length;
+  else count=allStudents.length;
+  const el=document.getElementById('sms-count');
+  if(el) el.textContent=count;
+}
+
+async function logSMS(){
+  const msg=document.getElementById('sms-msg').value.trim();
+  if(!msg){showToast('Enter a message','error');return;}
+  const count=parseInt(document.getElementById('sms-count').textContent||'0');
+  const {error}=await db.from('sms_logs').insert([{recipient_count:count,message:msg,sent_by:document.getElementById('user-email-disp').textContent}]);
+  if(error){showToast('Failed to log: '+error.message,'error');return;}
+  showToast(`SMS queued for ${count} recipients. Integrate SMS provider to dispatch.`,'success');
+  await loadSmsLogs();
+  renderSmsLog();
+}
+
+function renderSmsLog(){
+  const el=document.getElementById('sms-log-list');
+  if(!el) return;
+  if(!allSmsLogs.length){el.innerHTML='<div style="text-align:center;padding:28px;color:#9ca3af;font-size:13px">No SMS queued yet</div>';return;}
+  el.innerHTML=allSmsLogs.map(s=>`
+    <div style="padding:11px 16px;border-bottom:1px solid #f3f4f6">
+      <div style="font-size:13px;font-weight:700">${s.recipient_count} recipients</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:2px">${esc(s.message?.substring(0,80))}${s.message?.length>80?'...':''}</div>
+      <div style="font-size:11px;color:#9ca3af;margin-top:3px">${new Date(s.created_at).toLocaleString('en-GB')}</div>
+    </div>`).join('');
+}
+
+/* ── REPORTS ── */
+function genReport(type){
+  const card=document.getElementById('report-card');
+  card.style.display='block';
+  if(type==='by_form'){
+    document.getElementById('report-title').textContent='Collection by Form';
+    document.getElementById('report-sub').textContent=activeTerm?activeTerm.name:'No active term';
+    let html='<table><thead><tr><th>Form</th><th>Students</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>% Paid</th></tr></thead><tbody>';
+    [1,2,3,4].forEach(f=>{
+      const fs=allStudents.filter(s=>s.form===f);
+      const fe=fs.reduce((a,s)=>a+getStudentFee(s),0);
+      const fc=fs.reduce((a,s)=>a+getPaid(s.id),0);
+      const pct=fe>0?Math.round(fc/fe*100):0;
+      html+=`<tr><td><strong>Form ${f}</strong></td><td>${fs.length}</td><td>${kes(fe)}</td><td style="color:#16a34a;font-weight:700">${kes(fc)}</td><td style="color:#dc2626;font-weight:700">${kes(fe-fc)}</td><td><strong>${pct}%</strong></td></tr>`;
+    });
+    html+='</tbody></table>';
+    document.getElementById('report-body').innerHTML=html;
+  } else if(type==='defaulters'){
+    document.getElementById('report-title').textContent='Fee Defaulters Report';
+    document.getElementById('report-sub').textContent=activeTerm?activeTerm.name:'—';
+    const def=statusStudents().filter(x=>x.st==='unpaid'||x.st==='partial');
+    let html='<table><thead><tr><th>Student</th><th>Adm No.</th><th>Form</th><th>Parent Contact</th><th>Fee</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>';
+    def.forEach(x=>{html+=`<tr><td><strong>${esc(x.s.full_name)}</strong></td><td style="font-size:12px">${esc(x.s.admission_number)}</td><td>Form ${x.s.form}</td><td style="font-size:12px">${esc(x.s.primary_contact_phone||'—')}</td><td>${kes(x.fee)}</td><td style="color:#16a34a;font-weight:700">${kes(x.paid)}</td><td style="color:#dc2626;font-weight:700">${kes(x.bal)}</td><td>${x.st==='unpaid'?'Not Paid':'Partial'}</td></tr>`;});
+    html+='</tbody></table>';
+    document.getElementById('report-body').innerHTML=html;
+  } else if(type==='scholarships'){
+    document.getElementById('report-title').textContent='Scholarship & Waiver Summary';
+    document.getElementById('report-sub').textContent=activeTerm?activeTerm.name:'—';
+    const list=activeTerm?allScholarships.filter(s=>s.term_id===activeTerm.id):[];
+    let html='<table><thead><tr><th>Student</th><th>Form</th><th>Type</th><th>Standard Fee</th><th>Custom Fee</th><th>Saving</th></tr></thead><tbody>';
+    list.forEach(sc=>{
+      const s=allStudents.find(x=>x.id===sc.student_id);
+      const fs=allFeeStructure.find(f=>activeTerm&&f.term_id===activeTerm.id&&f.form===(s?s.form:0));
+      const std=fs?Number(fs.amount):0;
+      html+=`<tr><td><strong>${esc(s?s.full_name:'—')}</strong></td><td>Form ${s?s.form:'—'}</td><td>${sc.type}</td><td>${kes(std)}</td><td style="color:#16a34a;font-weight:700">${kes(sc.custom_amount)}</td><td style="color:#9333ea;font-weight:700">${kes(std-sc.custom_amount)}</td></tr>`;
+    });
+    html+='</tbody></table>';
+    document.getElementById('report-body').innerHTML=html;
+  }
+  card.scrollIntoView({behavior:'smooth'});
+}
+
+function printReport(){
+  const b=document.getElementById('report-body');
+  const t=document.getElementById('report-title').textContent;
+  const sub=document.getElementById('report-sub').textContent;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>${t}</title><style>body{font-family:sans-serif;padding:24px}h2{margin-bottom:2px}p{color:#666;font-size:13px;margin-bottom:14px}table{width:100%;border-collapse:collapse}th{background:#f3f4f6;padding:9px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em}td{padding:9px 12px;border-bottom:1px solid #f3f4f6;font-size:13px}</style></head><body><h2>${t}</h2><p>${sub}</p>${b.innerHTML}</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+
+/* ── EXPORT CSV ── */
+function exportCSV(){
+  const rows=[['Student','Adm No.','Form','Stream','Term Fee','Paid','Balance','Status']];
+  statusStudents().forEach(x=>rows.push([x.s.full_name,x.s.admission_number,'Form '+x.s.form,x.s.stream,x.fee,x.paid,x.bal,x.st]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`payment_status_${activeTerm?activeTerm.name:'all'}.csv`.replace(/\s/g,'_');a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ── DELETE ── */
+function confirmDel(type,id,name){
+  document.getElementById('confirm-msg').textContent=`Delete "${name}"? This cannot be undone.`;
+  delCb=async()=>{
+    const tbl=type==='term'?'terms':type==='payment'?'payments':type==='scholarship'?'scholarships':'sms_logs';
+    const {error}=await db.from(tbl).delete().eq('id',id);
+    if(error){showToast('Delete failed: '+error.message,'error');return;}
+    showToast('Deleted','success');
+    closeModal('confirm-modal');
+    if(type==='term'){await loadTerms();await loadFeeStructure();}
+    else if(type==='payment') await loadPayments();
+    else if(type==='scholarship') await loadScholarships();
+    refreshAll();
+  };
+  openModal('confirm-modal');
+}
+async function runDel(){if(delCb)await delCb();}
+
+/* ── NAV ── */
+const labels={dashboard:'Dashboard','fee-structure':'Fee Structure & Terms',payments:'Record Payment',status:'Payment Status',defaulters:'Fee Defaulters',receipts:'Receipts',scholarships:'Scholarships & Waivers',sms:'SMS Center',reports:'Reports'};
+function showSection(id,navId){
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(navId).classList.add('active');
+  document.getElementById('bc-current').textContent=labels[id]||id;
+}
+
+/* ── MODAL ── */
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+/* ── PAGINATION ── */
+function renderPagination(infoId,btnsId,total,page,size,cb){
+  const pages=Math.ceil(total/size);
+  const s=(page-1)*size,e=Math.min(s+size,total);
+  document.getElementById(infoId).textContent=total===0?'No results':`Showing ${s+1}–${e} of ${total}`;
+  let h=`<button class="page-btn" onclick="(${cb.toString()})(${page-1})" ${page===1?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><polyline points="15 18 9 12 15 6"/></svg></button>`;
+  for(let i=1;i<=pages;i++) h+=`<button class="page-btn ${i===page?'active':''}" onclick="(${cb.toString()})(${i})">${i}</button>`;
+  h+=`<button class="page-btn" onclick="(${cb.toString()})(${page+1})" ${page===pages||pages===0?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><polyline points="9 18 15 12 9 6"/></svg></button>`;
+  document.getElementById(btnsId).innerHTML=h;
+}
+
+/* ── LOGOUT ── */
+async function logout(){await db.auth.signOut();window.location.href='login.html';}
+
+/* ── TOAST ── */
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.className='toast show '+type;
+  setTimeout(()=>t.className='toast',3500);
+}
+
+document.addEventListener('change',e=>{if(e.target.id==='sms-to')updateSMSCount();});
+init();
+</script>
+</body>
+</html>

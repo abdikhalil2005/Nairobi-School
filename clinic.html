@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic — Nairobi School</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Nunito', sans-serif; background: #f5f6fa; color: #111827; display: flex; min-height: 100vh; font-size: 14px; }
+
+  /* SIDEBAR */
+  .sidebar { width: 248px; background: #0f766e; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .sidebar-brand { padding: 22px 20px 18px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-icon svg { width: 20px; height: 20px; }
+  .brand-name { font-size: 14px; font-weight: 800; color: #fff; }
+  .brand-dept { font-size: 11px; color: rgba(255,255,255,0.55); font-weight: 500; }
+  .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+  .nav-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.08em; padding: 10px 8px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,0.65); font-size: 13.5px; font-weight: 600; transition: background 0.15s, color 0.15s; margin-bottom: 2px; user-select: none; }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; }
+  .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .user-row { display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; font-weight: 700; color: #fff; }
+  .user-email { font-size: 11px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+  .logout-btn { margin-top: 10px; width: 100%; padding: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: rgba(255,255,255,0.7); font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s; }
+  .logout-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .logout-btn svg { width: 15px; height: 15px; }
+
+  /* MAIN */
+  .main { margin-left: 248px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 28px; height: 58px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; }
+  .breadcrumb svg { width: 14px; height: 14px; color: #d1d5db; }
+  .breadcrumb .current { color: #111827; font-weight: 700; }
+
+  /* CONTENT */
+  .content { padding: 24px 28px; flex: 1; }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; border: none; transition: background 0.15s; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { background: #0f766e; color: #fff; }
+  .btn-primary:hover { background: #0d6460; }
+  .btn-primary:disabled { background: #99c9c6; cursor: not-allowed; }
+  .btn-outline { background: #fff; color: #374151; border: 1.5px solid #e5e7eb; }
+  .btn-outline:hover { background: #f9fafb; }
+  .btn-danger-soft { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+  .btn-danger-soft:hover { background: #fee2e2; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 20px; display: flex; align-items: center; gap: 14px; }
+  .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat-icon.teal { background: #f0fdfa; color: #0f766e; }
+  .stat-icon.blue { background: #eff6ff; color: #1a47b8; }
+  .stat-icon.orange { background: #fff7ed; color: #ea580c; }
+  .stat-icon.rose { background: #fff1f2; color: #e11d48; }
+  .stat-value { font-size: 24px; font-weight: 800; color: #111827; line-height: 1; }
+  .stat-label { font-size: 12px; color: #6b7280; margin-top: 3px; font-weight: 600; }
+
+  /* CARD */
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 800; color: #111827; }
+  .card-sub { font-size: 12px; color: #6b7280; margin-top: 2px; font-weight: 500; }
+
+  /* SEARCH PANEL */
+  .search-panel { padding: 20px; border-bottom: 1px solid #f3f4f6; }
+  .search-wrap { display: flex; align-items: center; gap: 8px; background: #f9fafb; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; }
+  .search-wrap svg { width: 16px; height: 16px; color: #9ca3af; flex-shrink: 0; }
+  .search-wrap input { border: none; background: transparent; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; width: 100%; }
+  .search-results { margin-top: 10px; border: 1.5px solid #e5e7eb; border-radius: 8px; overflow: hidden; display: none; }
+  .search-result-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f3f4f6; transition: background 0.12s; display: flex; align-items: center; justify-content: space-between; }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover { background: #f0fdfa; }
+  .result-name { font-size: 13px; font-weight: 700; color: #111827; }
+  .result-sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+  /* STUDENT PROFILE PANEL */
+  .student-profile-panel { display: none; }
+  .profile-header { background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px; }
+  .profile-avatar { width: 48px; height: 48px; border-radius: 50%; background: #0f766e; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .profile-name { font-size: 16px; font-weight: 800; color: #111827; }
+  .profile-meta { font-size: 12px; color: #6b7280; margin-top: 3px; }
+  .back-btn { margin-left: auto; }
+
+  /* FILTER BAR */
+  .filter-bar { padding: 14px 20px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .filter-select { padding: 8px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #374151; background: #fff; outline: none; font-weight: 600; cursor: pointer; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 11px 16px; text-align: left; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; background: #f9fafb; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+  tbody td { padding: 13px 16px; border-bottom: 1px solid #f3f4f6; font-size: 13.5px; color: #111827; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f9fffe; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-teal { background: #f0fdfa; color: #0f766e; }
+  .badge-blue { background: #eff6ff; color: #1a47b8; }
+  .badge-orange { background: #fff7ed; color: #ea580c; }
+  .badge-rose { background: #fff1f2; color: #e11d48; }
+  .badge-gray { background: #f3f4f6; color: #6b7280; }
+  .badge-green { background: #f0fdf4; color: #16a34a; }
+  .badge-form1 { background: #f0fdf4; color: #16a34a; }
+  .badge-form2 { background: #fff7ed; color: #ea580c; }
+  .badge-form3 { background: #faf5ff; color: #9333ea; }
+  .badge-form4 { background: #fff1f2; color: #e11d48; }
+  .action-btns { display: flex; align-items: center; gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #e5e7eb; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; color: #6b7280; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .icon-btn:hover { background: #f3f4f6; color: #111827; }
+  .icon-btn.red:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+  .icon-btn.green:hover { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .full-width { grid-column: 1 / -1; }
+  .form-label { font-size: 12px; font-weight: 700; color: #374151; }
+  .form-input { padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; transition: border-color 0.15s; background: #fff; width: 100%; }
+  .form-input:focus { border-color: #0f766e; }
+  .form-select { padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; background: #fff; outline: none; cursor: pointer; width: 100%; transition: border-color 0.15s; }
+  .form-select:focus { border-color: #0f766e; }
+  .form-textarea { padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 13px; color: #111827; outline: none; resize: vertical; width: 100%; min-height: 90px; transition: border-color 0.15s; }
+  .form-textarea:focus { border-color: #0f766e; }
+  .section-divider { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; padding-bottom: 8px; border-bottom: 1px solid #f3f4f6; margin: 20px 0 14px; }
+  .section-divider:first-child { margin-top: 0; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.45); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .modal-sm { max-width: 420px; }
+  .modal-header { padding: 22px 24px 18px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: flex-start; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 10; border-radius: 16px 16px 0 0; }
+  .modal-title { font-size: 16px; font-weight: 800; color: #111827; }
+  .modal-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .modal-close { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #e5e7eb; background: #f9fafb; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 16px; flex-shrink: 0; }
+  .modal-close:hover { background: #f3f4f6; }
+  .modal-body { padding: 22px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #f3f4f6; display: flex; gap: 10px; background: #f9fafb; border-radius: 0 0 16px 16px; }
+
+  /* CONFIRM */
+  .confirm-box { padding: 28px 24px; text-align: center; }
+  .confirm-icon { width: 52px; height: 52px; background: #fef2f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: #dc2626; }
+  .confirm-icon svg { width: 26px; height: 26px; }
+  .confirm-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+  .confirm-msg { font-size: 13px; color: #6b7280; margin-bottom: 24px; line-height: 1.6; }
+  .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+
+  /* EMPTY STATE */
+  .empty-state { padding: 48px 24px; text-align: center; }
+  .empty-state svg { width: 44px; height: 44px; color: #d1d5db; margin-bottom: 14px; }
+  .empty-state h3 { font-size: 15px; font-weight: 700; color: #374151; margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; color: #9ca3af; }
+
+  /* SPINNER */
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+  .spinner-dark { width: 18px; height: 18px; border: 2px solid #e5e7eb; border-top-color: #0f766e; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; align-items: center; gap: 8px; z-index: 999; box-shadow: 0 4px 20px rgba(0,0,0,0.15); font-family: 'Nunito', sans-serif; }
+  .toast.show { display: flex; }
+  .toast.success { background: #0f766e; color: #fff; }
+  .toast.error { background: #dc2626; color: #fff; }
+  .toast svg { width: 16px; height: 16px; }
+
+  /* SMS BOX */
+  .sms-box { background: #f9fafb; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .sms-box-title { font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .sms-box-title svg { width: 14px; height: 14px; color: #0f766e; }
+  .sms-preview { background: #fff; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 12px; font-size: 12px; color: #374151; line-height: 1.6; margin-top: 8px; white-space: pre-wrap; }
+
+  /* HISTORY ENTRY */
+  .history-entry { border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 12px; background: #fff; }
+  .history-entry-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .history-date { font-size: 12px; font-weight: 700; color: #6b7280; }
+  .history-body { font-size: 13px; color: #374151; line-height: 1.6; }
+  .history-label { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; margin-top: 10px; }
+  .history-label:first-child { margin-top: 0; }
+
+  /* ADMITTED STATUS */
+  .status-admitted { background: #fff7ed; color: #ea580c; }
+  .status-discharged { background: #f0fdf4; color: #16a34a; }
+
+  /* SETTINGS */
+  .settings-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f3f4f6; }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 13px; font-weight: 700; color: #111827; flex: 1; }
+  .settings-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Nairobi School</div>
+      <div class="brand-dept">Clinic</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard','nav-dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" id="nav-medical" onclick="showSection('medical','nav-medical')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      Medical History
+    </div>
+    <div class="nav-item" id="nav-discharge" onclick="showSection('discharge','nav-discharge')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Discharge
+    </div>
+    <div class="nav-item" id="nav-admitted" onclick="showSection('admitted','nav-admitted')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Admitted
+    </div>
+    <div class="nav-item" id="nav-sms" onclick="showSection('sms','nav-sms')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Send SMS
+    </div>
+    <div class="nav-label" style="margin-top:8px">System</div>
+    <div class="nav-item" id="nav-settings" onclick="showSection('settings','nav-settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-avatar" id="user-initials">CL</div>
+      <div>
+        <div class="user-name">Clinic</div>
+        <div class="user-email" id="user-email-display">—</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="breadcrumb">
+      <span>Nairobi School</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="current" id="breadcrumb-current">Dashboard</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="dashboard" class="page-section active">
+      <div style="margin-bottom:20px">
+        <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Clinic Dashboard</div>
+        <div style="font-size:13px;color:#6b7280" id="dashboard-date"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Students</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+          <div><div class="stat-value" id="stat-week">0</div><div class="stat-label">Visited This Week</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+          <div><div class="stat-value" id="stat-admitted">0</div><div class="stat-label">Currently Admitted</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+          <div><div class="stat-value" id="stat-discharged">0</div><div class="stat-label">Discharged from School</div></div>
+        </div>
+      </div>
+
+      <!-- Recent visits -->
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Recent Clinic Visits</div><div class="card-sub">Latest student visits this week</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Form</th><th>Complaint</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody id="recent-visits-tbody">
+              <tr><td colspan="5"><div class="empty-state"><p>No visits recorded yet</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MEDICAL HISTORY ── -->
+    <div id="medical" class="page-section">
+      <!-- Search view -->
+      <div id="medical-search-view">
+        <div style="margin-bottom:20px">
+          <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Medical History</div>
+          <div style="font-size:13px;color:#6b7280">Search for a student to view or record their medical history</div>
+        </div>
+        <div class="card" style="max-width:600px">
+          <div class="search-panel">
+            <label class="form-label" style="margin-bottom:8px;display:block">Search Student</label>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="medical-search" placeholder="Type student name or admission number..." oninput="searchStudents('medical')">
+            </div>
+            <div class="search-results" id="medical-search-results"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student medical profile view -->
+      <div id="medical-profile-view" class="student-profile-panel">
+        <div class="profile-header">
+          <div class="profile-avatar" id="medical-avatar">--</div>
+          <div>
+            <div class="profile-name" id="medical-student-name">—</div>
+            <div class="profile-meta" id="medical-student-meta">—</div>
+          </div>
+          <button class="btn btn-outline btn-sm back-btn" onclick="backToSearch('medical')">← Back</button>
+          <button class="btn btn-primary btn-sm" style="margin-left:8px" onclick="openModal('visit-modal')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Record Visit
+          </button>
+        </div>
+        <div id="medical-history-list">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <h3>No medical records yet</h3>
+            <p>Click "Record Visit" to add the first entry</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DISCHARGE ── -->
+    <div id="discharge" class="page-section">
+      <!-- Search view -->
+      <div id="discharge-search-view">
+        <div style="margin-bottom:20px">
+          <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Discharge Student</div>
+          <div style="font-size:13px;color:#6b7280">Search for a student to record a discharge</div>
+        </div>
+        <div class="card" style="max-width:600px;margin-bottom:24px">
+          <div class="search-panel">
+            <label class="form-label" style="margin-bottom:8px;display:block">Search Student</label>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="discharge-search" placeholder="Name, admission number, form or dormitory..." oninput="searchStudents('discharge')">
+            </div>
+            <div class="search-results" id="discharge-search-results"></div>
+          </div>
+        </div>
+
+        <!-- Discharge history table -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Discharge History</div><div class="card-sub">All students who have been discharged from school</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Form</th><th>Dormitory</th><th>Reason</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody id="discharge-history-tbody">
+                <tr><td colspan="6"><div class="empty-state"><p>No discharge records yet</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Discharge form view -->
+      <div id="discharge-profile-view" class="student-profile-panel">
+        <div class="profile-header">
+          <div class="profile-avatar" id="discharge-avatar">--</div>
+          <div>
+            <div class="profile-name" id="discharge-student-name">—</div>
+            <div class="profile-meta" id="discharge-student-meta">—</div>
+          </div>
+          <button class="btn btn-outline btn-sm back-btn" onclick="backToSearch('discharge')">← Back</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Record Discharge</div></div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label class="form-label">Medical Condition / Complaint *</label>
+                <textarea class="form-textarea" id="dis-condition" placeholder="Describe the medical condition..."></textarea>
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Reason for Discharge *</label>
+                <textarea class="form-textarea" id="dis-reason" placeholder="Reason why the student is being discharged from school..."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Discharge Date *</label>
+                <input type="date" class="form-input" id="dis-date">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Expected Return Date</label>
+                <input type="date" class="form-input" id="dis-return">
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Additional Notes</label>
+                <textarea class="form-textarea" id="dis-notes" placeholder="Any additional notes..."></textarea>
+              </div>
+            </div>
+            <div style="margin-top:20px;display:flex;gap:10px">
+              <button class="btn btn-primary" onclick="saveDischarge()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><polyline points="20 6 9 17 4 12"/></svg>
+                Save Discharge Record
+                <div class="spinner" id="dis-spinner"></div>
+              </button>
+              <button class="btn btn-outline" onclick="backToSearch('discharge')">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMITTED ── -->
+    <div id="admitted" class="page-section">
+      <div style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Admitted Students</div>
+          <div style="font-size:13px;color:#6b7280">Students currently or previously admitted in the sick bay</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAdmitModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Admit Student
+        </button>
+      </div>
+      <div class="card">
+        <div class="filter-bar">
+          <select class="filter-select" id="admitted-filter" onchange="renderAdmitted()">
+            <option value="">All</option>
+            <option value="admitted">Currently Admitted</option>
+            <option value="discharged">Discharged</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Form</th><th>Dormitory</th><th>Reason</th><th>Admitted On</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="admitted-tbody">
+              <tr><td colspan="7"><div class="empty-state"><p><span class="spinner-dark"></span> Loading...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEND SMS ── -->
+    <div id="sms" class="page-section">
+      <div id="sms-search-view">
+        <div style="margin-bottom:20px">
+          <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Send SMS</div>
+          <div style="font-size:13px;color:#6b7280">Search for a student to send an SMS to the principal and parents</div>
+        </div>
+        <div class="card" style="max-width:600px">
+          <div class="search-panel">
+            <label class="form-label" style="margin-bottom:8px;display:block">Search Student</label>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="sms-search" placeholder="Type student name or admission number..." oninput="searchStudents('sms')">
+            </div>
+            <div class="search-results" id="sms-search-results"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SMS compose view -->
+      <div id="sms-compose-view" class="student-profile-panel">
+        <div class="profile-header">
+          <div class="profile-avatar" id="sms-avatar">--</div>
+          <div>
+            <div class="profile-name" id="sms-student-name">—</div>
+            <div class="profile-meta" id="sms-student-meta">—</div>
+          </div>
+          <button class="btn btn-outline btn-sm back-btn" onclick="backToSearch('sms')">← Back</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <!-- Principal message -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Message to Principal's Office</div>
+                <div class="card-sub" id="principal-phone-display">—</div>
+              </div>
+            </div>
+            <div style="padding:16px">
+              <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label">Message *</label>
+                <textarea class="form-textarea" id="principal-message" placeholder="Type message for the principal..." oninput="updatePrincipalPreview()"></textarea>
+              </div>
+              <div class="sms-box">
+                <div class="sms-box-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  SMS Preview
+                </div>
+                <div class="sms-preview" id="principal-preview">Type a message above to see the preview</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parent message -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Message to Parent / Guardian</div>
+                <div class="card-sub" id="parent-phone-display">—</div>
+              </div>
+            </div>
+            <div style="padding:16px">
+              <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label">Message *</label>
+                <textarea class="form-textarea" id="parent-message" placeholder="Type message for the parent..."></textarea>
+              </div>
+              <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:8px;padding:10px;font-size:12px;color:#0f766e;margin-bottom:0">
+                <strong>Auto-filled suggestion:</strong> You can edit the message above freely. The parent's number on record will be used.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;display:flex;gap:10px;align-items:center">
+          <button class="btn btn-primary" onclick="sendClinicSms()" style="padding:11px 24px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span id="sms-btn-text">Send SMS</span>
+            <div class="spinner" id="sms-spinner"></div>
+          </button>
+          <span style="font-size:12px;color:#9ca3af">Messages will be logged. Connect an SMS gateway to dispatch automatically.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div id="settings" class="page-section">
+      <div style="margin-bottom:20px">
+        <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:4px">Clinic Settings</div>
+        <div style="font-size:13px;color:#6b7280">Manage contact numbers for SMS notifications</div>
+      </div>
+      <div class="card" style="max-width:560px">
+        <div class="card-header"><div class="card-title">Contact Numbers</div></div>
+        <div style="padding:20px">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Principal's Office Number</div>
+              <div class="settings-sub">SMS notifications will be sent to this number</div>
+            </div>
+            <input type="tel" class="form-input" id="principal-number" placeholder="+254 7XX XXX XXX" style="width:200px">
+          </div>
+          <div style="margin-top:16px">
+            <button class="btn btn-primary" onclick="saveSettings()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><polyline points="20 6 9 17 4 12"/></svg>
+              Save Settings
+              <div class="spinner" id="settings-spinner"></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</main>
+
+<!-- VISIT MODAL -->
+<div class="modal-overlay" id="visit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="visit-modal-title">Record Clinic Visit</div><div class="modal-sub" id="visit-modal-sub">Fill in the details of this visit</div></div>
+      <button class="modal-close" onclick="closeModal('visit-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Complaint / Symptoms *</label>
+          <textarea class="form-textarea" id="v-complaint" placeholder="Describe what the student is experiencing..."></textarea>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Treatment Given</label>
+          <textarea class="form-textarea" id="v-treatment" placeholder="Describe treatment provided..."></textarea>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Medication Dispensed</label>
+          <input type="text" class="form-input" id="v-medication" placeholder="e.g. Paracetamol 500mg x2">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Visit Date *</label>
+          <input type="date" class="form-input" id="v-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Severity</label>
+          <select class="form-select" id="v-severity">
+            <option value="mild">Mild</option>
+            <option value="moderate">Moderate</option>
+            <option value="severe">Severe</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Additional Notes</label>
+          <textarea class="form-textarea" id="v-notes" placeholder="Any additional observations..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveVisit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Record
+        <div class="spinner" id="visit-spinner"></div>
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('visit-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIT MODAL -->
+<div class="modal-overlay" id="admit-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div><div class="modal-title">Admit Student</div><div class="modal-sub">Record a sick bay admission</div></div>
+      <button class="modal-close" onclick="closeModal('admit-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px">
+        <label class="form-label">Search Student *</label>
+        <div class="search-wrap" style="margin-bottom:8px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="admit-search" placeholder="Search by name or admission no..." oninput="searchStudents('admit')">
+        </div>
+        <div class="search-results" id="admit-search-results"></div>
+        <div id="admit-selected-student" style="display:none;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:8px;padding:10px;font-size:13px;font-weight:700;color:#0f766e;margin-top:8px"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label class="form-label">Reason for Admission *</label>
+        <textarea class="form-textarea" id="admit-reason" placeholder="Reason for admitting to sick bay..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Admission Date *</label>
+        <input type="date" class="form-input" id="admit-date">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveAdmission()">
+        Admit Student
+        <div class="spinner" id="admit-spinner"></div>
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('admit-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- DISCHARGE STATUS MODAL -->
+<div class="modal-overlay" id="discharge-status-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div><div class="modal-title">Discharge from Sick Bay</div><div class="modal-sub">Mark this student as discharged</div></div>
+      <button class="modal-close" onclick="closeModal('discharge-status-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Discharge Notes</label>
+        <textarea class="form-textarea" id="discharge-status-notes" placeholder="Any notes on discharge..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" onclick="dischargeFromSickBay()">
+        Mark as Discharged
+        <div class="spinner" id="discharge-status-spinner"></div>
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('discharge-status-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal modal-sm">
+    <div class="confirm-box">
+      <div class="confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+      <div class="confirm-title">Are you sure?</div>
+      <div class="confirm-msg" id="confirm-msg">This action cannot be undone.</div>
+      <div class="confirm-btns">
+        <button class="btn btn-danger-soft" onclick="runConfirmedAction()">Yes, Delete</button>
+        <button class="btn btn-outline" onclick="closeModal('confirm-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://tatsyyshaekfphlradlh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhdHN5eXNoYWVrZnBobHJhZGxoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMTg5NjEsImV4cCI6MjA4NzU5NDk2MX0.LPJUqSSGjV0vUjS3YFr7OnHq7AwyWOUd0zwNUGLSxNM';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allStudents = [];
+let allVisits = [];
+let allAdmissions = [];
+let allDischarges = [];
+let selectedMedicalStudent = null;
+let selectedDischargeStudent = null;
+let selectedSmsStudent = null;
+let selectedAdmitStudent = null;
+let dischargeStatusId = null;
+let confirmCallback = null;
+let principalPhone = '';
+
+// ── INIT ──────────────────────────────────────────────────────
+async function init() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { window.location.href = 'login.html'; return; }
+
+  const { data: profile } = await db.from('profiles').select('role').eq('id', session.user.id).single();
+  if (!profile || profile.role !== 'clinic') {
+    await db.auth.signOut();
+    window.location.href = 'login.html';
+    return;
+  }
+
+  document.getElementById('user-email-display').textContent = session.user.email;
+  document.getElementById('user-initials').textContent = session.user.email.substring(0,2).toUpperCase();
+  document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || !session) window.location.href = 'login.html';
+  });
+
+  // Set default dates
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('v-date').value = today;
+  document.getElementById('dis-date').value = today;
+  document.getElementById('admit-date').value = today;
+
+  await loadSettings();
+  await loadAll();
+}
+
+async function loadAll() {
+  await Promise.all([loadStudents(), loadVisits(), loadAdmissions(), loadDischarges()]);
+  renderDashboard();
+  renderAdmitted();
+  renderDischargeHistory();
+}
+
+// ── DATA LOADERS ──────────────────────────────────────────────
+async function loadStudents() {
+  const { data, error } = await db.from('students').select('*').order('full_name');
+  if (error) { showToast('Failed to load students', 'error'); return; }
+  allStudents = data || [];
+  document.getElementById('stat-total').textContent = allStudents.length;
+}
+
+async function loadVisits() {
+  const { data, error } = await db.from('clinic_visits').select('*, students(full_name, form, stream, admission_number)').order('visit_date', { ascending: false });
+  if (error) { showToast('Failed to load visits', 'error'); return; }
+  allVisits = data || [];
+}
+
+async function loadAdmissions() {
+  const { data, error } = await db.from('clinic_admissions').select('*, students(full_name, form, stream, dormitory, admission_number)').order('admitted_on', { ascending: false });
+  if (error) { showToast('Failed to load admissions', 'error'); return; }
+  allAdmissions = data || [];
+}
+
+async function loadDischarges() {
+  const { data, error } = await db.from('clinic_discharges').select('*, students(full_name, form, stream, dormitory, admission_number)').order('discharge_date', { ascending: false });
+  if (error) { showToast('Failed to load discharges', 'error'); return; }
+  allDischarges = data || [];
+}
+
+async function loadSettings() {
+  const { data } = await db.from('clinic_settings').select('*').eq('key', 'principal_phone').maybeSingle();
+  if (data) {
+    principalPhone = data.value || '';
+    document.getElementById('principal-number').value = principalPhone;
+  }
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+function renderDashboard() {
+  // Visits this week
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  const weekVisits = allVisits.filter(v => new Date(v.visit_date) >= weekAgo);
+  document.getElementById('stat-week').textContent = weekVisits.length;
+
+  // Currently admitted
+  const currentlyAdmitted = allAdmissions.filter(a => a.status === 'admitted');
+  document.getElementById('stat-admitted').textContent = currentlyAdmitted.length;
+
+  // Discharged from school
+  document.getElementById('stat-discharged').textContent = allDischarges.length;
+
+  // Recent visits table
+  const tbody = document.getElementById('recent-visits-tbody');
+  const recent = allVisits.filter(v => new Date(v.visit_date) >= weekAgo).slice(0, 8);
+  if (recent.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><p>No visits recorded this week</p></div></td></tr>`;
+    return;
+  }
+  const severityBadge = { mild:'badge-teal', moderate:'badge-orange', severe:'badge-rose' };
+  tbody.innerHTML = recent.map(v => `
+    <tr>
+      <td><strong>${esc(v.students?.full_name||'—')}</strong><div style="font-size:11px;color:#6b7280">${esc(v.students?.admission_number||'')}</div></td>
+      <td><span class="badge badge-form${v.students?.form}">${v.students?.form ? 'Form '+v.students.form : '—'}</span></td>
+      <td style="max-width:200px">${esc(v.complaint||'—')}</td>
+      <td style="font-size:12px;color:#6b7280">${formatDate(v.visit_date)}</td>
+      <td><span class="badge ${severityBadge[v.severity]||'badge-gray'}">${cap(v.severity||'—')}</span></td>
+    </tr>`).join('');
+}
+
+// ── SEARCH ────────────────────────────────────────────────────
+function searchStudents(context) {
+  const inputId = context === 'admit' ? 'admit-search' : `${context}-search`;
+  const resultsId = context === 'admit' ? 'admit-search-results' : `${context}-search-results`;
+  const q = document.getElementById(inputId).value.toLowerCase().trim();
+  const resultsEl = document.getElementById(resultsId);
+
+  if (!q) { resultsEl.style.display = 'none'; return; }
+
+  const matches = allStudents.filter(s =>
+    s.full_name.toLowerCase().includes(q) ||
+    s.admission_number.toLowerCase().includes(q) ||
+    String(s.form).includes(q) ||
+    (s.dormitory && s.dormitory.toLowerCase().includes(q)) ||
+    (s.stream && s.stream.toLowerCase().includes(q))
+  ).slice(0, 8);
+
+  if (matches.length === 0) {
+    resultsEl.innerHTML = `<div class="search-result-item"><span style="color:#9ca3af;font-size:13px">No students found</span></div>`;
+    resultsEl.style.display = 'block';
+    return;
+  }
+
+  resultsEl.innerHTML = matches.map(s => `
+    <div class="search-result-item" onclick="selectStudent('${context}','${s.id}')">
+      <div>
+        <div class="result-name">${esc(s.full_name)}</div>
+        <div class="result-sub">${esc(s.admission_number)} · Form ${s.form} ${esc(s.stream)} · ${esc(s.dormitory||'No dorm')}</div>
+      </div>
+      <span class="badge badge-form${s.form}">Form ${s.form}</span>
+    </div>`).join('');
+  resultsEl.style.display = 'block';
+}
+
+function selectStudent(context, id) {
+  const s = allStudents.find(x => x.id === id);
+  if (!s) return;
+  const initials = s.full_name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const meta = `${s.admission_number} · Form ${s.form} ${s.stream} · ${s.dormitory || 'No dormitory'} · 📞 ${s.primary_contact_phone || 'No phone'}`;
+
+  if (context === 'medical') {
+    selectedMedicalStudent = s;
+    document.getElementById('medical-avatar').textContent = initials;
+    document.getElementById('medical-student-name').textContent = s.full_name;
+    document.getElementById('medical-student-meta').textContent = meta;
+    document.getElementById('medical-search-view').style.display = 'none';
+    document.getElementById('medical-profile-view').style.display = 'block';
+    loadStudentVisits(s.id);
+
+  } else if (context === 'discharge') {
+    selectedDischargeStudent = s;
+    document.getElementById('discharge-avatar').textContent = initials;
+    document.getElementById('discharge-student-name').textContent = s.full_name;
+    document.getElementById('discharge-student-meta').textContent = meta;
+    document.getElementById('discharge-search-view').style.display = 'none';
+    document.getElementById('discharge-profile-view').style.display = 'block';
+
+  } else if (context === 'sms') {
+    selectedSmsStudent = s;
+    document.getElementById('sms-avatar').textContent = initials;
+    document.getElementById('sms-student-name').textContent = s.full_name;
+    document.getElementById('sms-student-meta').textContent = meta;
+    document.getElementById('principal-phone-display').textContent = principalPhone ? `To: ${principalPhone}` : '⚠ No principal number saved. Set it in Settings.';
+    document.getElementById('parent-phone-display').textContent = s.primary_contact_phone ? `To: ${s.primary_contact_phone}` : '⚠ No phone number on record';
+    // Auto-fill parent message
+    document.getElementById('parent-message').value = `Dear Parent/Guardian,\n\nWe wish to inform you that your child ${s.full_name} (Adm: ${s.admission_number}, Form ${s.form} ${s.stream}) requires your attention. Please contact the school clinic or pickup your child at your earliest convenience.\n\nNairobi School Clinic`;
+    document.getElementById('sms-search-view').style.display = 'none';
+    document.getElementById('sms-compose-view').style.display = 'block';
+
+  } else if (context === 'admit') {
+    selectedAdmitStudent = s;
+    document.getElementById('admit-search-results').style.display = 'none';
+    const sel = document.getElementById('admit-selected-student');
+    sel.textContent = `✓ ${s.full_name} — Form ${s.form} ${s.stream}`;
+    sel.style.display = 'block';
+  }
+
+  // Hide search results
+  const rid = context === 'admit' ? 'admit-search-results' : `${context}-search-results`;
+  document.getElementById(rid).style.display = 'none';
+}
+
+function backToSearch(context) {
+  if (context === 'medical') {
+    selectedMedicalStudent = null;
+    document.getElementById('medical-search-view').style.display = 'block';
+    document.getElementById('medical-profile-view').style.display = 'none';
+    document.getElementById('medical-search').value = '';
+    document.getElementById('medical-search-results').style.display = 'none';
+  } else if (context === 'discharge') {
+    selectedDischargeStudent = null;
+    document.getElementById('discharge-search-view').style.display = 'block';
+    document.getElementById('discharge-profile-view').style.display = 'none';
+    document.getElementById('discharge-search').value = '';
+    document.getElementById('discharge-search-results').style.display = 'none';
+  } else if (context === 'sms') {
+    selectedSmsStudent = null;
+    document.getElementById('sms-search-view').style.display = 'block';
+    document.getElementById('sms-compose-view').style.display = 'none';
+    document.getElementById('sms-search').value = '';
+    document.getElementById('sms-search-results').style.display = 'none';
+  }
+}
+
+// ── MEDICAL HISTORY ───────────────────────────────────────────
+async function loadStudentVisits(studentId) {
+  const visits = allVisits.filter(v => v.student_id === studentId);
+  const container = document.getElementById('medical-history-list');
+  if (visits.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <h3>No medical records yet</h3><p>Click "Record Visit" to add the first entry</p></div>`;
+    return;
+  }
+  const severityBadge = { mild:'badge-teal', moderate:'badge-orange', severe:'badge-rose' };
+  container.innerHTML = visits.map(v => `
+    <div class="history-entry">
+      <div class="history-entry-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${severityBadge[v.severity]||'badge-gray'}">${cap(v.severity||'—')}</span>
+          <span class="history-date">${formatDate(v.visit_date)}</span>
+        </div>
+        <button class="icon-btn red" title="Delete" onclick="confirmAction('visit','${v.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+      <div class="history-body">
+        <div class="history-label">Complaint</div>
+        <div>${esc(v.complaint||'—')}</div>
+        ${v.treatment ? `<div class="history-label">Treatment</div><div>${esc(v.treatment)}</div>` : ''}
+        ${v.medication ? `<div class="history-label">Medication</div><div>${esc(v.medication)}</div>` : ''}
+        ${v.notes ? `<div class="history-label">Notes</div><div>${esc(v.notes)}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+async function saveVisit() {
+  if (!selectedMedicalStudent) return;
+  const complaint = document.getElementById('v-complaint').value.trim();
+  const date = document.getElementById('v-date').value;
+  if (!complaint || !date) { showToast('Complaint and date are required', 'error'); return; }
+
+  const btn = document.querySelector('#visit-modal .btn-primary');
+  const sp = document.getElementById('visit-spinner');
+  btn.disabled = true; sp.style.display = 'block';
+
+  const { error } = await db.from('clinic_visits').insert([{
+    student_id: selectedMedicalStudent.id,
+    complaint,
+    treatment: document.getElementById('v-treatment').value.trim() || null,
+    medication: document.getElementById('v-medication').value.trim() || null,
+    severity: document.getElementById('v-severity').value,
+    visit_date: date,
+    notes: document.getElementById('v-notes').value.trim() || null
+  }]);
+
+  btn.disabled = false; sp.style.display = 'none';
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  showToast('Visit recorded!', 'success');
+  closeModal('visit-modal');
+  // Reset form
+  document.getElementById('v-complaint').value = '';
+  document.getElementById('v-treatment').value = '';
+  document.getElementById('v-medication').value = '';
+  document.getElementById('v-notes').value = '';
+  document.getElementById('v-severity').value = 'mild';
+  await loadVisits();
+  loadStudentVisits(selectedMedicalStudent.id);
+  renderDashboard();
+}
+
+// ── DISCHARGE ─────────────────────────────────────────────────
+async function saveDischarge() {
+  if (!selectedDischargeStudent) return;
+  const condition = document.getElementById('dis-condition').value.trim();
+  const reason = document.getElementById('dis-reason').value.trim();
+  const date = document.getElementById('dis-date').value;
+  if (!condition || !reason || !date) { showToast('Condition, reason and date are required', 'error'); return; }
+
+  const btn = document.querySelector('#discharge-profile-view .btn-primary');
+  const sp = document.getElementById('dis-spinner');
+  btn.disabled = true; sp.style.display = 'block';
+
+  const { error } = await db.from('clinic_discharges').insert([{
+    student_id: selectedDischargeStudent.id,
+    condition,
+    reason,
+    discharge_date: date,
+    expected_return: document.getElementById('dis-return').value || null,
+    notes: document.getElementById('dis-notes').value.trim() || null
+  }]);
+
+  btn.disabled = false; sp.style.display = 'none';
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  showToast('Discharge recorded!', 'success');
+  // Reset
+  document.getElementById('dis-condition').value = '';
+  document.getElementById('dis-reason').value = '';
+  document.getElementById('dis-return').value = '';
+  document.getElementById('dis-notes').value = '';
+  await loadDischarges();
+  renderDischargeHistory();
+  renderDashboard();
+  backToSearch('discharge');
+}
+
+function renderDischargeHistory() {
+  const tbody = document.getElementById('discharge-history-tbody');
+  if (allDischarges.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No discharge records yet</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = allDischarges.map(d => `
+    <tr>
+      <td><strong>${esc(d.students?.full_name||'—')}</strong><div style="font-size:11px;color:#6b7280">${esc(d.students?.admission_number||'')}</div></td>
+      <td><span class="badge badge-form${d.students?.form}">Form ${d.students?.form||'?'}</span></td>
+      <td>${esc(d.students?.dormitory||'—')}</td>
+      <td style="max-width:180px;font-size:13px">${esc(d.reason||'—')}</td>
+      <td style="font-size:12px;color:#6b7280">${formatDate(d.discharge_date)}</td>
+      <td><button class="icon-btn red" onclick="confirmAction('discharge','${d.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button></td>
+    </tr>`).join('');
+}
+
+// ── ADMITTED ──────────────────────────────────────────────────
+function openAdmitModal() {
+  selectedAdmitStudent = null;
+  document.getElementById('admit-search').value = '';
+  document.getElementById('admit-search-results').style.display = 'none';
+  document.getElementById('admit-selected-student').style.display = 'none';
+  document.getElementById('admit-reason').value = '';
+  document.getElementById('admit-date').value = new Date().toISOString().split('T')[0];
+  openModal('admit-modal');
+}
+
+async function saveAdmission() {
+  if (!selectedAdmitStudent) { showToast('Please select a student', 'error'); return; }
+  const reason = document.getElementById('admit-reason').value.trim();
+  const date = document.getElementById('admit-date').value;
+  if (!reason || !date) { showToast('Reason and date are required', 'error'); return; }
+
+  const btn = document.querySelector('#admit-modal .btn-primary');
+  const sp = document.getElementById('admit-spinner');
+  btn.disabled = true; sp.style.display = 'block';
+
+  const { error } = await db.from('clinic_admissions').insert([{
+    student_id: selectedAdmitStudent.id,
+    reason,
+    admitted_on: date,
+    status: 'admitted'
+  }]);
+
+  btn.disabled = false; sp.style.display = 'none';
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  showToast('Student admitted!', 'success');
+  closeModal('admit-modal');
+  await loadAdmissions();
+  renderAdmitted();
+  renderDashboard();
+}
+
+function renderAdmitted() {
+  const filter = document.getElementById('admitted-filter')?.value || '';
+  const tbody = document.getElementById('admitted-tbody');
+  const list = filter ? allAdmissions.filter(a => a.status === filter) : allAdmissions;
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3>No admissions found</h3><p>${filter ? 'No students with this status' : 'No admissions recorded yet'}</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(a => `
+    <tr>
+      <td><strong>${esc(a.students?.full_name||'—')}</strong><div style="font-size:11px;color:#6b7280">${esc(a.students?.admission_number||'')}</div></td>
+      <td><span class="badge badge-form${a.students?.form}">Form ${a.students?.form||'?'}</span></td>
+      <td>${esc(a.students?.dormitory||'—')}</td>
+      <td style="max-width:180px;font-size:13px">${esc(a.reason||'—')}</td>
+      <td style="font-size:12px;color:#6b7280">${formatDate(a.admitted_on)}</td>
+      <td><span class="badge ${a.status==='admitted'?'status-admitted':'status-discharged'}">${cap(a.status)}</span></td>
+      <td><div class="action-btns">
+        ${a.status==='admitted' ? `<button class="icon-btn green" title="Discharge" onclick="openDischargeStatus('${a.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>` : ''}
+        <button class="icon-btn red" title="Delete" onclick="confirmAction('admission','${a.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function openDischargeStatus(id) {
+  dischargeStatusId = id;
+  document.getElementById('discharge-status-notes').value = '';
+  openModal('discharge-status-modal');
+}
+
+async function dischargeFromSickBay() {
+  if (!dischargeStatusId) return;
+  const btn = document.querySelector('#discharge-status-modal .btn-success');
+  const sp = document.getElementById('discharge-status-spinner');
+  btn.disabled = true; sp.style.display = 'block';
+
+  const notes = document.getElementById('discharge-status-notes').value.trim();
+  const { error } = await db.from('clinic_admissions').update({
+    status: 'discharged',
+    discharge_notes: notes || null,
+    discharged_on: new Date().toISOString().split('T')[0]
+  }).eq('id', dischargeStatusId);
+
+  btn.disabled = false; sp.style.display = 'none';
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  showToast('Student discharged from sick bay', 'success');
+  closeModal('discharge-status-modal');
+  await loadAdmissions();
+  renderAdmitted();
+  renderDashboard();
+}
+
+// ── SMS ───────────────────────────────────────────────────────
+function updatePrincipalPreview() {
+  const msg = document.getElementById('principal-message').value;
+  document.getElementById('principal-preview').textContent = msg || 'Type a message above to see the preview';
+}
+
+async function sendClinicSms() {
+  if (!selectedSmsStudent) return;
+  const principalMsg = document.getElementById('principal-message').value.trim();
+  const parentMsg = document.getElementById('parent-message').value.trim();
+
+  if (!principalMsg && !parentMsg) { showToast('Please type at least one message', 'error'); return; }
+
+  const btn = document.querySelector('#sms-compose-view .btn-primary');
+  const sp = document.getElementById('sms-spinner');
+  const btnText = document.getElementById('sms-btn-text');
+  btn.disabled = true; sp.style.display = 'block'; btnText.textContent = 'Sending...';
+
+  const { data: { session } } = await db.auth.getSession();
+  const logs = [];
+  if (principalMsg) logs.push({ recipient_count: 1, message: `[TO PRINCIPAL] ${principalMsg}`, sent_by: session?.user?.email, department: 'clinic' });
+  if (parentMsg) logs.push({ recipient_count: 1, message: `[TO PARENT of ${selectedSmsStudent.full_name}] ${parentMsg}`, sent_by: session?.user?.email, department: 'clinic' });
+
+  const { error } = await db.from('sms_logs').insert(logs);
+
+  btn.disabled = false; sp.style.display = 'none'; btnText.textContent = 'Send SMS';
+  if (error) { showToast('Failed to log SMS: ' + error.message, 'error'); return; }
+  showToast('SMS logged successfully!', 'success');
+  document.getElementById('principal-message').value = '';
+  document.getElementById('principal-preview').textContent = 'Type a message above to see the preview';
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────
+async function saveSettings() {
+  const number = document.getElementById('principal-number').value.trim();
+  const btn = document.querySelector('#settings .btn-primary');
+  const sp = document.getElementById('settings-spinner');
+  btn.disabled = true; sp.style.display = 'block';
+
+  const { error } = await db.from('clinic_settings').upsert([{ key: 'principal_phone', value: number }], { onConflict: 'key' });
+
+  btn.disabled = false; sp.style.display = 'none';
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  principalPhone = number;
+  showToast('Settings saved!', 'success');
+}
+
+// ── DELETE / CONFIRM ──────────────────────────────────────────
+function confirmAction(type, id) {
+  const msgs = {
+    visit: 'Delete this medical visit record? This cannot be undone.',
+    discharge: 'Delete this discharge record? This cannot be undone.',
+    admission: 'Delete this admission record? This cannot be undone.'
+  };
+  document.getElementById('confirm-msg').textContent = msgs[type] || 'This cannot be undone.';
+  confirmCallback = async () => {
+    const tables = { visit: 'clinic_visits', discharge: 'clinic_discharges', admission: 'clinic_admissions' };
+    const { error } = await db.from(tables[type]).delete().eq('id', id);
+    if (error) { showToast('Delete failed: ' + error.message, 'error'); return; }
+    showToast('Deleted successfully', 'success');
+    closeModal('confirm-modal');
+    await loadAll();
+    if (type === 'visit' && selectedMedicalStudent) loadStudentVisits(selectedMedicalStudent.id);
+  };
+  openModal('confirm-modal');
+}
+
+async function runConfirmedAction() { if (confirmCallback) await confirmCallback(); }
+
+// ── NAVIGATION ────────────────────────────────────────────────
+function showSection(id, navId) {
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(navId).classList.add('active');
+  const labels = { dashboard:'Dashboard', medical:'Medical History', discharge:'Discharge', admitted:'Admitted', sms:'Send SMS', settings:'Settings' };
+  document.getElementById('breadcrumb-current').textContent = labels[id] || id;
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+async function logout() {
+  if (!confirm('Are you sure you want to sign out?')) return;
+  await db.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3500);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function esc(str) {
+  if (!str && str !== 0) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function cap(str) { return str ? str.charAt(0).toUpperCase() + str.slice(1) : ''; }
+
+init();
+</script>
+</body>
+</html>
