@@ -665,7 +665,7 @@ function populateStreamFilter(selectedForm) {
 function studentFormHTML(student={}) {
   const formVal = student.form || '';
   const streamOpts = formVal
-    ? allStreams.filter(s=>s.form==formVal).map(s=>`<option value="${esc(s.name)}" ${student.stream===s.name?'selected':''}>${esc(s.name)}</option>`).join('')
+    ? allStreams.filter(s=>parseInt(s.form)===parseInt(formVal)).map(s=>`<option value="${esc(s.name)}" ${student.stream===s.name?'selected':''}>${esc(s.name)}</option>`).join('')
     : '';
 
   return `
@@ -701,10 +701,13 @@ function studentFormHTML(student={}) {
 function updateStreamOpts(formVal) {
   const sel = document.getElementById('f-stream');
   if (!formVal) { sel.innerHTML = '<option value="">Select form first...</option>'; return; }
-  const streams = allStreams.filter(s=>s.form==formVal);
-  sel.innerHTML = streams.length===0
-    ? '<option value="">No streams for this form — add in Manage Streams</option>'
-    : '<option value="">Select stream...</option>' + streams.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+  // Force integer comparison — database stores form as integer, dropdown gives string
+  const streams = allStreams.filter(s => parseInt(s.form) === parseInt(formVal));
+  if (streams.length === 0) {
+    sel.innerHTML = '<option value="">No streams for this form — add in Manage Streams</option>';
+  } else {
+    sel.innerHTML = '<option value="">Select stream...</option>' + streams.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+  }
 }
 
 function openAddModal() {
@@ -784,7 +787,7 @@ async function loadStreams() {
 
 function renderStreamsGrid() {
   document.getElementById('streams-grid').innerHTML = [1,2,3,4].map(form => {
-    const fs = allStreams.filter(s=>s.form===form);
+    const fs = allStreams.filter(s=>parseInt(s.form)===form);
     return `<div class="stream-form-card">
       <div class="stream-form-header">
         <div class="stream-form-title">Form ${form}</div>
